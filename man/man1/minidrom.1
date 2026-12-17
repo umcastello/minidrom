@@ -55,13 +55,13 @@
 .\" ========================================================================
 .\"
 .IX Title "minidrom 1"
-.TH minidrom 1 2026-12-17 "minidrom 0.2.0" Minidrom
+.TH minidrom 1 2026-12-17 "minidrom 0.2.1" Minidrom
 .\" For nroff, turn off justification.  Always turn off hyphenation; it makes
 .\" way too many mistakes in technical documents.
 .if n .ad l
 .nh
 .SH NAME
-minidrom \- interpretador minimalista de um subconjunto de Perl
+minidrom \- Perl moderno, legível e previsível, em um único binário pequeno e sem dependências
 .SH SYNOPSIS
 .IX Header "SYNOPSIS"
 \&\fBminidrom\fR [\fIopção\fR] [\fIarquivo\fR]
@@ -77,13 +77,52 @@ minidrom \- interpretador minimalista de um subconjunto de Perl
 .IX Header "DESCRIPTION"
 \&\fBminidrom\fR é um micro-interpretador, escrito em C, de um subconjunto moderno de Perl para scripts pequenos e pipelines de texto. Ele compila para um único binário pequeno, sem dependências além da biblioteca C e de regex POSIX, e foi pensado para ser leve, portátil, auditável e fácil de aprender.
 .PP
+O nome vem de \f(CW\*(C`mini\*(C'\fR + \f(CW\*(C`dromedário\*(C'\fR: o camelo de uma corcova só, enquanto o tradicional “camelo” Perl tem duas corcovas. Um mini dromedário — quase um filhote.
+.PP
+Exemplo rápido — filtrar erros de um log, em paralelo:
+.PP
+.Vb 1
+\&  minidrom \-j4 \-n \-e \*(Aqprint($_) if ($_ =~ /ERROR/);\*(Aq app.log
+.Ve
+.PP
 Projeto experimental/educacional, distribuído sob a GNU GPLv3. O objetivo é implementar recursos modernos de forma incremental e deixar de fora recursos antigos, ambíguos ou problemáticos (por exemplo, \f(CW\*(C`goto\*(C'\fR). O minidrom não pretende substituir o Perl completo nem vencer \f(CW\*(C`sed\*(C'\fR, \f(CW\*(C`awk\*(C'\fR ou \f(CW\*(C`grep\*(C'\fR em throughput geral: sua proposta é escrever filtros de texto legíveis e previsíveis sem carregar a linguagem inteira.
 .PP
 Sem arquivo, o minidrom lê o código da entrada padrão. Quando a entrada padrão é um terminal interativo, ele exibe um banner com versão, data de build, compilador e plataforma. Em pipe ou redirecionamento, nenhum banner é exibido.
 .PP
 A linha shebang é ignorada quando termina em \f(CW\*(C`/perl\*(C'\fR, \f(CW\*(C`/minidrom\*(C'\fR, \f(CW\*(C` perl\*(C'\fR ou \f(CW\*(C` minidrom\*(C'\fR, como em \f(CW\*(C`#!/usr/bin/env minidrom\*(C'\fR. As diretivas \f(CW\*(C`use strict;\*(C'\fR e \f(CW\*(C`use warnings;\*(C'\fR são aceitas e ignoradas, pois já são o padrão do minidrom. Variáveis devem ser declaradas com \f(CW\*(C`my\*(C'\fR ou \f(CW\*(C`state\*(C'\fR antes do uso.
+.SH "WHY MINIDROM?"
+.IX Header "WHY MINIDROM?"
+Use o minidrom quando o one-liner de \f(CW\*(C`sed\*(C'\fR/\f(CW\*(C`awk\*(C'\fR ficou ilegível e você não quer puxar o Perl completo — nem uma linguagem de script inteira — só para filtrar um log, extrair um campo ou gerar um relatório simples.
+.PP
+Diferenciais concretos:
+.IP \(bu 4
+\&\fBLegível e seguro por padrão:\fR \f(CW\*(C`strict\*(C'\fR/\f(CW\*(C`warnings\*(C'\fR já são o padrão, variáveis exigem \f(CW\*(C`my\*(C'\fR/\f(CW\*(C`state\*(C'\fR, e erros e avisos trazem linha e coluna de verdade.
+.IP \(bu 4
+\&\fBMenos surpresas que Perl completo em pontos comuns:\fR coerção numérica não destrói a string original, atribuições copiam arrays/hashes, e o subconjunto deixa de fora \f(CW\*(C`goto\*(C'\fR, barewords gerais e sintaxe indireta.
+.IP \(bu 4
+\&\fBFeito para pipelines:\fR \f(CW@ARGV\fR, leitura de linhas com \f(CW\*(C`while (<>)\*(C'\fR definindo \f(CW$_\fR, modos \f(CW\*(C`\-n\*(C'\fR/\f(CW\*(C`\-p\*(C'\fR, \f(CW\*(C`split\*(C'\fR/\f(CW\*(C`join\*(C'\fR/\f(CW\*(C`substr\*(C'\fR e regex no estilo Perl, sem precisar de runtime extra.
+.IP \(bu 4
+\&\fBParalelo opcional com ordem preservada:\fR \f(CW\*(C`minidrom \-j4 \-n \-e \*(Aq...\*(Aq arquivo.log\*(C'\fR divide o trabalho com fork e mantém a ordem da saída; programas com dependência entre linhas recuam automaticamente para sequencial.
+.IP \(bu 4
+\&\fBMinúsculo e portátil:\fR um único binário C, sem dependências além de libc/POSIX regex; bom para containers, ambientes mínimos e aprendizado.
+.PP
+Quando preferir outra ferramenta:
+.IP \(bu 4
+\&\fBawk/sed/grep:\fR quando o filtro é trivial, gigante ou precisa do máximo de throughput/especialização dessas ferramentas.
+.IP \(bu 4
+\&\fBPerl completo:\fR quando você precisa de módulos/CPAN, Unicode completo, orientação a objetos, referências aninhadas ou do ecossistema inteiro.
+.IP \(bu 4
+\&\fBminidrom:\fR quando clareza, previsibilidade e tamanho importam mais que substituir a ferramenta especializada.
 .SH INSTALL
 .IX Header "INSTALL"
+Instalação em 1 comando a partir da release mais recente (Linux x86_64/aarch64; instala em \f(CW\*(C`$HOME/.local/bin\*(C'\fR por padrão):
+.PP
+.Vb 1
+\&  curl \-fsSL https://raw.githubusercontent.com/umcastello/minidrom/main/install.sh | sh
+.Ve
+.PP
+Para instalar em outro prefixo ou fixar uma versão, defina \f(CW\*(C`PREFIX\*(C'\fR e/ou \f(CW\*(C`MINIDROM_VERSION\*(C'\fR antes de executar o script. O instalador confere o SHA\-256 do binário quando ele está disponível.
+.PP
 A partir do código\-fonte:
 .PP
 .Vb 3
@@ -116,8 +155,8 @@ PGO não é usado por padrão; se for adotado no futuro, continuará opcional e 
 Tarball de release:
 .PP
 .Vb 5
-\&  tar xzf minidrom\-0.2.0.tar.gz
-\&  cd minidrom\-0.2.0
+\&  tar xzf minidrom\-0.2.1.tar.gz
+\&  cd minidrom\-0.2.1
 \&  make
 \&  make test
 \&  sudo make install
@@ -138,7 +177,7 @@ Envolve o programa num loop implícito de leitura de linhas (arquivos de \f(CW@A
 Como \fB\-n\fR, mas imprime \f(CW$_\fR ao final de cada iteração.
 .IP "\fB\-j\fR \fIN\fR" 4
 .IX Item "-j N"
-Executa os modos \fB\-n\fR/\fB\-p\fR com \fIN\fR trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. O modo paralelo só é usado para programas independentes por linha/chunk: se o programa usa \f(CW\*(C`state\*(C'\fR, leitura interna com \f(CW\*(C`<>\*(C'\fR, \f(CW\*(C`exit\*(C'\fR, capturas \f(CW$1\fR…\f(CW$9\fR, \f(CW$a\fR/\f(CW$b\fR ou \f(CW@ARGV\fR, o minidrom recua automaticamente para execução sequencial para preservar a semântica
+Executa os modos \fB\-n\fR/\fB\-p\fR com \fIN\fR trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. O modo paralelo só é usado para programas independentes por linha/chunk: se o programa usa \f(CW\*(C`state\*(C'\fR, leitura interna com \f(CW\*(C`<>\*(C'\fR, \f(CW\*(C`exit\*(C'\fR, capturas \f(CW$1\fR…\f(CW$9\fR (inclusive via interpolação em strings), \f(CW$a\fR/\f(CW$b\fR ou \f(CW@ARGV\fR, o minidrom recua automaticamente para execução sequencial para preservar a semântica
 .IP "\fB\-h\fR, \fB\-\-help\fR" 4
 .IX Item "-h, --help"
 Mostra a ajuda e sai.
@@ -161,6 +200,24 @@ Avisos também incluem linha e coluna, por exemplo quando uma string não numér
 .SH CONTEXTO
 .IX Header "CONTEXTO"
 O minidrom simplifica os contextos do Perl. Em contexto void (statement), o resultado é descartado. Em contexto de lista — lado direito de \f(CW@array\fR/\f(CW%hash\fR, argumentos, \f(CW\*(C`foreach\*(C'\fR, \f(CW\*(C`grep\*(C'\fR, \f(CW\*(C`map\*(C'\fR, \f(CW\*(C`split\*(C'\fR e afins — valores são tratados como listas. Em contexto escalar, porém, o valor é mantido como está: atribuir um array a um escalar guarda o array (que é stringificado como os elementos separados por espaço), e não o número de elementos como no Perl; para contar elementos, use \f(CW\*(C`$#array + 1\*(C'\fR. Da mesma forma, atribuir uma lista literal a um escalar guarda a lista, não apenas o último elemento. Operadores impõem contexto numérico ou de string aos operandos, com coerção; usar \f(CW\*(C`undef\*(C'\fR em contexto numérico ou de string gera aviso com linha/coluna, mas usar em contexto booleano ou com \f(CW\*(C`defined\*(C'\fR/\f(CW\*(C`//\*(C'\fR não gera aviso por esse uso. Leituras numéricas comuns não destroem a representação em string do original (por exemplo, \f(CW\*(C`"001" + 1\*(C'\fR não muda a variável), e atribuições copiam arrays/hashes em vez de compartilhá\-los. O escopo segue uma aproximação léxica em tempo de execução: uma subrotina enxerga o escopo de arquivo e seus próprios locais, mas não os locais da chamadora; blocos soltos criam escopo. A precedência segue o Perl nos pontos relevantes: \f(CW\*(C`&&\*(C'\fR/\f(CW\*(C`||\*(C'\fR ligam mais forte que a atribuição, enquanto \f(CW\*(C`and\*(C'\fR/\f(CW\*(C`or\*(C'\fR ligam mais fraco (por exemplo, \f(CW\*(C`$x = 1 and 0\*(C'\fR atribui \f(CW1\fR a \f(CW$x\fR).
+.PP
+Contrato resumido da linguagem:
+.IP \(bu 4
+\&\fBsegue o Perl nos pontos prometidos:\fR declaração prévia com \f(CW\*(C`my\*(C'\fR/\f(CW\*(C`state\*(C'\fR, precedência acima, coerção não destrutiva em leituras comuns, cópia de valores/coleções na atribuição, distinção entre \f(CW\*(C`exists\*(C'\fR e \f(CW\*(C`defined\*(C'\fR, fat comma citando o bareword à esquerda, capturas \f(CW$1\fR…\f(CW$9\fR e substituição \f(CW\*(C`s///\*(C'\fR.
+.IP \(bu 4
+\&\fBescopo é aproximado em runtime, não léxico de compilação:\fR uma subrotina vê o escopo de arquivo e seus locais, mas não os locais da chamadora. Como a resolução é em runtime, uma subrotina definida antes de uma variável de arquivo pode enxergá\-la se for chamada depois da declaração — diferente do Perl, onde isso é decidido na compilação.
+.IP \(bu 4
+\&\fBcontexto escalar é simplificado:\fR atribuir um array a um escalar guarda o array (stringificado por espaços), não a contagem; use \f(CW\*(C`$#array + 1\*(C'\fR para contar. Atribuir uma lista literal a um escalar guarda a lista, não só o último elemento.
+.IP \(bu 4
+\&\fBbooleanos impressos são numéricos:\fR comparações valem \f(CW0\fR/\f(CW1\fR também ao imprimir; no Perl, falso stringifica para vazio. Para saída textual estável, normalize com ternário quando necessário.
+.IP \(bu 4
+\&\fBordem de hash sem \fR\f(CB\*(C`sort\*(C'\fR\fB é ordem de inserção do minidrom:\fR deterministicamente útil aqui, mas não é contrato do Perl (que não garante ordem). Para saída portável, use \f(CW\*(C`sort keys %h\*(C'\fR.
+.IP \(bu 4
+\&\fBregex é POSIX ERE:\fR sem recursos PCRE como \f(CW\*(C`\ed\*(C'\fR, quantificadores não\-gulosos, lookaround ou \f(CW\*(C`qr//\*(C'\fR. A forma \f(CW\*(C`/padrao/ =~ $alvo\*(C'\fR é aceita por compatibilidade; a forma preferida é \f(CW\*(C`$alvo =~ /padrao/\*(C'\fR.
+.IP \(bu 4
+\&\fBforeach não aliasa para escrita:\fR atribuir à variável do \f(CW\*(C`foreach\*(C'\fR não modifica o elemento correspondente da lista (no Perl, modifica). Para alterar elementos, atribua pelo índice/chave.
+.IP \(bu 4
+\&\fBstrings são bytes:\fR sem Unicode; \f(CW\*(C`lc\*(C'\fR/\f(CW\*(C`uc\*(C'\fR tratam ASCII. \f(CW\*(C`state\*(C'\fR é apenas escalar e o range faz aritmética numérica, sem o range mágico de strings do Perl (ex.: \f(CW"001" .. "003"\fR).
 .SH FEATURES
 .IX Header "FEATURES"
 .IP \(bu 4
@@ -168,7 +225,7 @@ Variáveis escalares, arrays e hashes (\f(CW\*(C`my $x\*(C'\fR, \f(CW\*(C`my @a 
 .IP \(bu 4
 Fat comma \f(CW\*(C`=\*(C'\fR como separador de lista; bareword à esquerda vira string
 .IP \(bu 4
-Builtins iniciais: \f(CW\*(C`keys %h\*(C'\fR, \f(CW\*(C`values %h\*(C'\fR, \f(CW\*(C`sort\*(C'\fR padrão (strings) e \f(CW\*(C`sort\*(C'\fR com bloco comparador (\f(CW\*(C`$a <=\*(C'\fR \f(CW$b\fR>, \f(CW\*(C`$a cmp $b\*(C'\fR), \f(CW\*(C`length\*(C'\fR, \f(CW\*(C`exists\*(C'\fR, \f(CW\*(C`chomp\*(C'\fR, \f(CW\*(C`lc\*(C'\fR, \f(CW\*(C`uc\*(C'\fR, \f(CW\*(C`split\*(C'\fR, \f(CW\*(C`join\*(C'\fR, \f(CW\*(C`substr\*(C'\fR, \f(CW\*(C`index\*(C'\fR/\f(CW\*(C`rindex\*(C'\fR, \f(CW\*(C`push\*(C'\fR, \f(CW\*(C`pop\*(C'\fR, \f(CW\*(C`shift\*(C'\fR, \f(CW\*(C`unshift\*(C'\fR e \f(CW\*(C`reverse\*(C'\fR
+Builtins iniciais: \f(CW\*(C`keys %h\*(C'\fR, \f(CW\*(C`values %h\*(C'\fR, \f(CW\*(C`sort\*(C'\fR padrão (strings) e \f(CW\*(C`sort\*(C'\fR com bloco comparador (\f(CW\*(C`$a <=\*(C'\fR \f(CW$b\fR>, \f(CW\*(C`$a cmp $b\*(C'\fR), \f(CW\*(C`length\*(C'\fR, \f(CW\*(C`exists\*(C'\fR, \f(CW\*(C`chomp\*(C'\fR, \f(CW\*(C`lc\*(C'\fR, \f(CW\*(C`uc\*(C'\fR, \f(CW\*(C`split\*(C'\fR (sem argumentos usa espaços e \f(CW$_\fR, como no Perl), \f(CW\*(C`join\*(C'\fR, \f(CW\*(C`substr\*(C'\fR, \f(CW\*(C`index\*(C'\fR/\f(CW\*(C`rindex\*(C'\fR, \f(CW\*(C`push\*(C'\fR, \f(CW\*(C`pop\*(C'\fR, \f(CW\*(C`shift\*(C'\fR, \f(CW\*(C`unshift\*(C'\fR e \f(CW\*(C`reverse\*(C'\fR
 .IP \(bu 4
 Atribuição e acesso por índice/chave (\f(CW$a[0]\fR, \f(CW$h{"chave"}\fR)
 .IP \(bu 4
@@ -208,7 +265,7 @@ Strings literais com aspas simples \f(CW\*(Aq...\*(Aq\fR, sem interpolação (s�
 .IP \(bu 4
 Interpolação de variáveis escalares em strings: \f(CW"x = $x"\fR; também \f(CW$a[$i]\fR e \f(CW$h{$k}\fR
 .IP \(bu 4
-Shebang \f(CW\*(C`/perl\*(C'\fR, \f(CW\*(C`/minidrom\*(C'\fR e \f(CW\*(C`#!/usr/bin/env perl\*(C'\fR ignorados
+Shebang \f(CW\*(C`/perl\*(C'\fR, \f(CW\*(C`/minidrom\*(C'\fR e \f(CW\*(C`#!/usr/bin/env minidrom\*(C'\fR ignorados; scripts com esse shebang podem ser executados diretamente após instalar
 .IP \(bu 4
 \&\f(CW\*(C`use strict;\*(C'\fR e \f(CW\*(C`use warnings;\*(C'\fR aceitos e ignorados (já são o padrão); variáveis exigem declaração prévia
 .IP \(bu 4
@@ -236,6 +293,16 @@ Executar um programa:
 .PP
 .Vb 1
 \&  ./minidrom arquivo.dr
+.Ve
+.PP
+Depois de instalar (para que \f(CW\*(C`minidrom\*(C'\fR esteja no \f(CW\*(C`PATH\*(C'\fR), um script com shebang pode ser executado diretamente:
+.PP
+.Vb 2
+\&  #!/usr/bin/env minidrom
+\&  say("Ola do Minidrom");
+\&
+\&  chmod +x script.dr
+\&  ./script.dr
 .Ve
 .PP
 Executar código inline:
@@ -441,10 +508,28 @@ Com os modos de filtro:
 \&  minidrom \-p \-e \*(Aq$_ = uc($_);\*(Aq < arquivo.txt
 .Ve
 .PP
-Benchmarks reproduzíveis estão em \f(CW\*(C`benchmark/run_benchmarks.sh\*(C'\fR; os resultados mais recentes ficam em \f(CW\*(C`benchmark/results.md\*(C'\fR.
+O mesmo problema em três linguagens (saída idêntica; muda a legibilidade):
+.PP
+Filtrar linhas com \f(CW\*(C`ERROR\*(C'\fR:
+.PP
+.Vb 3
+\&  sed \-n \*(Aq/ERROR/p\*(Aq app.log
+\&  awk \*(Aq/ERROR/\*(Aq app.log
+\&  minidrom \-n \-e \*(Aqprint($_) if ($_ =~ /ERROR/);\*(Aq app.log
+.Ve
+.PP
+Extrair o terceiro campo:
+.PP
+.Vb 3
+\&  sed \-E \*(Aqs/^[^ ]+ [^ ]+ ([^ ]+).*/\e1/\*(Aq app.log
+\&  awk \*(Aq{ print $3 }\*(Aq app.log
+\&  minidrom \-e \*(Aqwhile (<>) { chomp; my @f = split /\es+/, $_; say($f[2]); }\*(Aq app.log
+.Ve
+.PP
+Essas receitas são verificadas por \f(CW\*(C`tests/run_recipes.sh\*(C'\fR. Benchmarks reproduzíveis estão em \f(CW\*(C`benchmark/run_benchmarks.sh\*(C'\fR; os resultados mais recentes ficam em \f(CW\*(C`benchmark/results.md\*(C'\fR.
 .SH BENCHMARKS
 .IX Header "BENCHMARKS"
-Não prometemos que o minidrom seja mais rápido que \f(CW\*(C`grep\*(C'\fR, \f(CW\*(C`awk\*(C'\fR, \f(CW\*(C`sed\*(C'\fR ou Perl 5 em throughput geral. As vantagens que afirmamos são apenas as medidas em \f(CW\*(C`benchmark/results.md\*(C'\fR no ambiente registrado: startup baixo, binário pequeno, baixo uso de memória em tarefas simples e, para tarefas grandes paralelizáveis com \f(CW\*(C`\-j\*(C'\fR, ganho multicore comprovado nas tarefas medidas.
+Não prometemos que o minidrom seja mais rápido que \f(CW\*(C`grep\*(C'\fR, \f(CW\*(C`awk\*(C'\fR, \f(CW\*(C`sed\*(C'\fR ou Perl 5 em throughput geral. As vantagens que afirmamos são apenas as medidas em \f(CW\*(C`benchmark/results.md\*(C'\fR no ambiente registrado: startup baixo, binário pequeno, baixo uso de memória em tarefas simples e, para tarefas grandes paralelizáveis com \f(CW\*(C`\-j\*(C'\fR, ganho multicore comprovado nas tarefas medidas. Veja uma demo reproduzível disso em \f(CW\*(C`benchmark/run_parallel_demo.sh\*(C'\fR (resultados em \f(CW\*(C`benchmark/parallel_demo_results.md\*(C'\fR): em um log de 500 mil linhas, \f(CW\*(C`\-j4\*(C'\fR mantém a saída idêntica à sequencial e foi cerca de 3× mais rápida que \f(CW\*(C`\-j1\*(C'\fR/mais rápida que o \f(CW\*(C`awk\*(C'\fR sequencial naquela tarefa; em arquivo pequeno, o overhead faz o paralelo perder.
 .SH AUTHOR
 .IX Header "AUTHOR"
 Ulisses Manzo Castello

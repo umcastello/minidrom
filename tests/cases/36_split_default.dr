@@ -1,0 +1,10 @@
+$_ = "um dois  tres";
+my @f = split;
+say($f[2]);
+
+$_ = "x:y";
+my @g = split /:/;
+say($g[1]);
+
+my @h = split /,/, "a,b";
+say($h[1]);

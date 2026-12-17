@@ -1,5 +1,5 @@
+#!/usr/bin/env minidrom
 # teste imprimir texto
-#
 my $mensagem = "Ola do Minidrom";
 say($mensagem);
 

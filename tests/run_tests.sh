@@ -276,5 +276,46 @@ else
     not_ok "diferenciais vs Perl"
 fi
 
+cat > "$TMP/script-shebang.dr" <<'EOF'
+#!/usr/bin/env minidrom
+say("shebang");
+EOF
+chmod +x "$TMP/script-shebang.dr"
+PATH="$ROOT:$PATH" "$TMP/script-shebang.dr" > "$TMP/cli-shebang.out" 2> "$TMP/cli-shebang.err"
+status=$?
+printf 'shebang\n' > "$TMP/cli-shebang.expected"
+if [ "$status" -eq 0 ] && diff -q "$TMP/cli-shebang.expected" "$TMP/cli-shebang.out" >/dev/null && [ ! -s "$TMP/cli-shebang.err" ]; then
+    ok "cli shebang executável"
+else
+    not_ok "cli shebang executável" "status=$status" "$(cat "$TMP/cli-shebang.err")"
+fi
+
+if "$ROOT/tests/run_recipes.sh" > "$TMP/recipes.out" 2>&1; then
+    cat "$TMP/recipes.out"
+    ok "receitas comparativas"
+else
+    cat "$TMP/recipes.out"
+    not_ok "receitas comparativas"
+fi
+
+"$BIN" -j2 -n -e '$_ =~ /(a)/; say("$1");' "$TMP/input-cap.txt" > "$TMP/cli-j-cap-interp.out" 2> "$TMP/cli-j-cap-interp.err"
+status=$?
+printf 'a\na\na\na\n' > "$TMP/cli-j-cap-interp.expected"
+if [ "$status" -eq 0 ] && diff -q "$TMP/cli-j-cap-interp.expected" "$TMP/cli-j-cap-interp.out" >/dev/null && [ ! -s "$TMP/cli-j-cap-interp.err" ]; then
+    ok "cli -j captura interpolada sequencial"
+else
+    not_ok "cli -j captura interpolada sequencial" "status=$status" "$(cat "$TMP/cli-j-cap-interp.err")"
+fi
+
+seq 1 4 > "$TMP/input-num.txt"
+"$BIN" -j2 -n -e 'sub contador { state $n = 0; $n++; return $n; } say(contador());' "$TMP/input-num.txt" > "$TMP/cli-j-state-sub.out" 2> "$TMP/cli-j-state-sub.err"
+status=$?
+printf '1\n2\n3\n4\n' > "$TMP/cli-j-state-sub.expected"
+if [ "$status" -eq 0 ] && diff -q "$TMP/cli-j-state-sub.expected" "$TMP/cli-j-state-sub.out" >/dev/null && [ ! -s "$TMP/cli-j-state-sub.err" ]; then
+    ok "cli -j sub com state sequencial"
+else
+    not_ok "cli -j sub com state sequencial" "status=$status" "$(cat "$TMP/cli-j-state-sub.err")"
+fi
+
 printf '\n%d passaram, %d falharam\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

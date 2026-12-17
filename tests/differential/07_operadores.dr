@@ -1,0 +1,14 @@
+say((1 or 0 and 0) ? "sim" : "nao");
+say((0 and 1 or 2 and 3) ? "sim" : "nao");
+say((1 && 0 || 1) ? "sim" : "nao");
+say((0 || 0 && 1) ? "sim" : "nao");
+
+my $a = 2;
+my $b = 3;
+say((($a + $b) * 2 == 10) ? "sim" : "nao");
+say((("b" cmp "a") > 0) ? "sim" : "nao");
+say(((1 <=> 2) < 0) ? "sim" : "nao");
+say((length("abcd") == 4) ? "sim" : "nao");
+say((substr("abcdef", 2, 2) eq "cd") ? "sim" : "nao");
+say((index("banana", "na") == 2) ? "sim" : "nao");
+say((rindex("banana", "na") == 4) ? "sim" : "nao");

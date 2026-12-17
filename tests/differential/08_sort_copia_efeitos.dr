@@ -1,0 +1,23 @@
+my @v = ("010", "2", "001");
+my @s = sort { $a <=> $b } @v;
+say(join(",", @s));
+say(join(",", @v));
+
+my @a = (3, 1, 2);
+push @a, 4;
+say(pop @a);
+say(shift @a);
+unshift @a, 9;
+say(join(",", @a));
+
+my %h = (b => 2, a => 1);
+my @ks = sort keys %h;
+say(join(",", @ks));
+
+my $g = 0;
+sub inc {
+    $g++;
+}
+inc();
+inc();
+say($g);

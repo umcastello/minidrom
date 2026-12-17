@@ -3,3 +3,28 @@ say($codigo + 1);
 say($codigo);
 say(($codigo eq "001") ? "sim" : "nao");
 say(("10" == 10) ? "sim" : "nao");
+
+my @v = ("001", "2", "010");
+my @s = sort { $a <=> $b } @v;
+say(join(",", @v));
+say(join(",", @s));
+
+my $idx = "001";
+my @a = (10, 20, 30);
+say($a[$idx]);
+say($idx);
+
+my $off = "002";
+say(substr("abcdef", $off, 2));
+say($off);
+
+my $lim = "2";
+my @p = split /,/, "a,b,c", $lim;
+say(join(",", @p));
+say($lim);
+
+my $ini = "001";
+my $fim = "003";
+my @r = $ini .. $fim;
+say($ini);
+say($fim);

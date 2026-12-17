@@ -5,6 +5,7 @@ Este arquivo orienta humanos e agentes ao trabalhar neste repositório.
 ## Visão
 
 - **minidrom** é um interpretador minimalista de um subconjunto de Perl, escrito em C.
+- Nome: `mini` + dromedário (camelo de uma corcova só, contra as duas corcovas do camelo Perl) — um mini dromedário, quase um filhote.
 - Autor: Ulisses Manzo Castello.
 - Licença: **GNU GPLv3** (ver `LICENSE`). Código e derivados devem permanecer livres sob a mesma licença quando distribuídos.
 - Projeto experimental/educacional, desenvolvido de forma incremental.
@@ -64,7 +65,7 @@ Este arquivo orienta humanos e agentes ao trabalhar neste repositório.
 - `-c` valida a sintaxe sem executar.
 - `-e 'code'` executa código inline (aceita múltiplos `-e`, concatenados por linha).
 - `-n`/`-p` envolvem o programa num loop implícito de leitura de linhas (`-p` imprime `$_` ao final de cada iteração).
-- `-j N`/`--jobs=N` executa `-n`/`-p` em paralelo por fork sobre arquivos/chunks, preservando a ordem da saída (desligado por padrão com `-j 1`; recua para sequencial se o código usa `state`, `<>` interno, `exit`, capturas `$1`…`$9`, `$a`/`$b` ou `@ARGV`).
+- `-j N`/`--jobs=N` executa `-n`/`-p` em paralelo por fork sobre arquivos/chunks, preservando a ordem da saída (desligado por padrão com `-j 1`; recua para sequencial se o código usa `state`, `<>` interno, `exit`, capturas `$1`…`$9` (inclusive via interpolação em strings), `$a`/`$b` ou `@ARGV`).
 - `-h` / `--help` mostra ajuda.
 - `-v` / `--version` mostra versão (`MINIDROM_VERSION` em `minidrom.c`).
 - `--` encerra parsing de opções.
@@ -79,6 +80,7 @@ Este arquivo orienta humanos e agentes ao trabalhar neste repositório.
 - `*.dr` — exemplos/testes manuais.
 - `tests/` — suíte automatizada (`tests/run_tests.sh`, casos válidos/inválidos, saídas esperadas e diferenciais contra o Perl em `tests/differential/`).
 - `benchmark/` — benchmarks reproduzíveis com `hyperfine` e resultados em `benchmark/results.md`.
+- `CHANGELOG.md` — histórico de releases no formato Keep a Changelog; `.github/release-notes.md` é o modelo de notas de release.
 - `LICENSE` — GPLv3.
 
 ## Build, teste e docs
@@ -220,6 +222,19 @@ Minha recomendação de rota:
 - 39 Escopo e precedência especificados — decidir/documentar escopo léxico vs dinâmico atual e a precedência de `and`/`or` frente à atribuição (ex.: `$x = 1 and 0`); alinhar ao Perl ou documentar a divergência com testes nomeados. (concluído)
 - 40 Equivalência do paralelismo — restringir/documentar `-j` apenas para programas independentes por linha/chunk; dependências entre linhas (capturas `$1`…`$9`, globais mutáveis, estado) devem ter fallback sequencial, aviso ou erro explícito. Testes `-j 1` vs `-j N` obrigatórios para os casos suportados. (concluído)
 - 41 Testes diferenciais contra Perl — ampliar a suíte com casos comparados ao Perl para os comportamentos que o minidrom promete preservar (coerção, cópia, escopo, precedência, `undef`, contexto), separando divergências deliberadas e documentadas. (concluído)
-- 42 Escalabilidade interna (depois da semântica) — localização de token sem varrer a fonte inteira por token, tabelas hash para variáveis/chaves em vez de busca linear e crescimento amortizado de arrays, mantendo simplicidade e portabilidade. (concluído) 
+- 42 Escalabilidade interna (depois da semântica) — localização de token sem varrer a fonte inteira por token, tabelas hash para variáveis/chaves em vez de busca linear e crescimento amortizado de arrays, mantendo simplicidade e portabilidade. (concluído)
+- 43 Marketing/posicionamento no README — tagline clara (“Perl moderno, legível e previsível, em um único binário pequeno e sem dependências”), seção “Por que minidrom?” e “quando preferir awk/sed ou Perl completo”, com o nicho explícito de filtros de texto legíveis e seguros. (concluído)
+- 44 Shebang first-class — garantir e testar `#!/usr/bin/env minidrom` como caminho recomendado para scripts `.dr` executáveis após `make install`, incluindo exemplos executáveis no README. (concluído)
+- 45 Instalação em 1 comando e binários pré-compilados — publicar artefatos Linux x86_64/aarch64 (ou instruções equivalentes) com checksum, sem transformar o `PATH`/instalador global em pré-requisito para compilar do fonte. (concluído)
+- 46 Demo comparativa de paralelismo — exemplo público e honesto de `-j` em log grande (ordem preservada, saída equivalente a `-j1`) com comparação a `awk` sequencial, deixando claro overhead em arquivos pequenos/stdin. (concluído)
+- 47 Polimento pós-avaliação externa — silenciar/corrigir o warning de compilação no caminho `-j` (validar/limitar `jobs` dentro da função paralela) e decidir sobre defaults estilo Perl para `split` sem argumentos (documentar ou alinhar). (concluído)
+- 48 Receitas comparativas sed/awk/minidrom — mesmo problema em três linguagens lado a lado para evidenciar legibilidade sem alegar throughput geral; manter receitas reproduzíveis/testáveis. (concluído)
+- 49 Ergonomia de release — modelo de release notes, changelog ao estilo Keep a Changelog e badges (CI/release/licença) no README, atualizando sempre a partir das evidências, não de promessas. (concluído)
+- 50 Precedência de `and`/`or` — corrigir para `and` ligar mais forte que `or` (ex.: `1 or 0 and 0` vale 1), verificando também combinações com atribuição, ternário e operadores lógicos simbólicos. (concluído)
+- 51 Coerção não destrutiva residual — concluir a auditoria de conversões: sort com comparador, índices, `substr`, limites de `split`, ranges e demais `sv_2iv`/`sv_2nv`/`sv_2pv` não podem reescrever a variável original (ex.: `"001"` preservado após sort numérico). (concluído)
+- 52 Testes diferenciais ampliados — ampliar comparações com Perl para combinações de operadores, sort, cópias de coleções, escopo e efeitos colaterais; comparar também status/erros e avisos relevantes (com normalização do texto), além da saída. (concluído)
+- 53 Equivalência de `-j` ampliada — ampliar testes `-j1` vs `-jN` para programas com dependência entre linhas (capturas via interpolação inclusive, globais mutáveis, subs com estado) e garantir fallback sequencial ou erro explícito quando a equivalência não puder ser preservada. (concluído)
+- 54 Contrato da linguagem documentado — explicitar no POD/README quais comportamentos seguem o Perl e quais são simplificações deliberadas (escopo em runtime, contexto escalar/lista, cópias, regex POSIX, ordem de hash sem sort), sempre com exemplos curtos. (concluído)
+- 55 Robustez e escalabilidade residual — tratar falhas de alocação com erro explícito, revisar limites de entrada/recursão (parser e avaliador) e avaliar tabela hash de símbolos para acelerar a busca de variáveis, que ainda é linear por escopo. (concluído) 
 
 

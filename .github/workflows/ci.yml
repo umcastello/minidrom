@@ -57,10 +57,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install documentation tools
+      - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libpod-markdown-perl
+          sudo apt-get install -y libpod-markdown-perl gcc-aarch64-linux-gnu
 
       - name: Build source tarball and checksum
         run: |
@@ -68,9 +68,25 @@ jobs:
           make checksum
           sha256sum -c minidrom-*.tar.gz.sha256
 
+      - name: Build prebuilt Linux binaries
+        run: |
+          mkdir -p artifacts
+          make clean
+          make
+          cp minidrom artifacts/minidrom-linux-x86_64
+          make clean
+          make CC=aarch64-linux-gnu-gcc
+          cp minidrom artifacts/minidrom-linux-aarch64
+          for f in artifacts/minidrom-linux-*; do sha256sum "$f" > "$f.sha256"; done
+          ls -lh artifacts
+
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
             minidrom-*.tar.gz
             minidrom-*.tar.gz.sha256
+            artifacts/minidrom-linux-x86_64
+            artifacts/minidrom-linux-x86_64.sha256
+            artifacts/minidrom-linux-aarch64
+            artifacts/minidrom-linux-aarch64.sha256

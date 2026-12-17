@@ -16,7 +16,7 @@
 #define MINIDROM_NOINLINE
 #endif
 
-#define MINIDROM_VERSION "0.2.0"
+#define MINIDROM_VERSION "0.2.1"
 
 #if defined(__GNUC__)
 #define MINIDROM_COMPILER "GCC " __VERSION__
@@ -49,6 +49,28 @@ static void compilar_regex(regex_t* re, const char* padrao, int icase);
 
 static char* sv_str(SV* sv);
 static SV* sv_copiar(SV* src);
+
+static void* xmalloc(size_t n) {
+    void* p = (malloc)(n ? n : 1);
+    if (!p) erro_local(ctx_linha, ctx_coluna, "falha de alocação de memória");
+    return p;
+}
+
+static void* xrealloc(void* ptr, size_t n) {
+    void* p = (realloc)(ptr, n ? n : 1);
+    if (!p) erro_local(ctx_linha, ctx_coluna, "falha de alocação de memória");
+    return p;
+}
+
+static char* xstrdup(const char* s) {
+    char* p = (strdup)(s ? s : "");
+    if (!p) erro_local(ctx_linha, ctx_coluna, "falha de alocação de memória");
+    return p;
+}
+
+#define malloc xmalloc
+#define realloc xrealloc
+#define strdup xstrdup
 
 MINIDROM_NOINLINE SV* sv_new_iv(long valor) {
     SV* sv = malloc(sizeof(SV));
@@ -2009,7 +2031,11 @@ static NoAST* parse_primario() {
         avancar();
         int em_parenteses = token_atual.tipo == TOK_LPAREN;
         if (em_parenteses) avancar();
-        NoAST* padrao = parse_padrao_split();
+        NoAST* padrao = NULL;
+        if (token_atual.tipo != TOK_SEMICOLON && token_atual.tipo != TOK_RPAREN)
+            padrao = parse_padrao_split();
+        else
+            padrao = criar_no_str_literal(" ");
         NoAST* texto = NULL;
         NoAST* limite = NULL;
         if (token_eh_separador_lista()) {
@@ -2239,7 +2265,9 @@ static NoAST* parse_primario() {
                nome_token(token_atual.tipo));
 }
 
-static NoAST* parse_fator() {
+static int profundidade_parse = 0;
+
+static NoAST* parse_fator_interno() {
     if (token_atual.tipo == TOK_INC || token_atual.tipo == TOK_DEC) {
         TokenType op = token_atual.tipo;
         avancar();
@@ -2252,6 +2280,16 @@ static NoAST* parse_fator() {
         avancar();
         no = criar_no_incremento(no, op, 0);
     }
+    return no;
+}
+
+static NoAST* parse_fator() {
+    if (++profundidade_parse > 512) {
+        erro_local(token_atual.linha, token_atual.coluna,
+                   "profundidade máxima de expressão excedida");
+    }
+    NoAST* no = parse_fator_interno();
+    profundidade_parse--;
     return no;
 }
 
@@ -2448,14 +2486,28 @@ static NoAST* parse_atribuicao_ou_ternario() {
     return criar_no_atribuicao_de(esq, dir);
 }
 
-static NoAST* parse_logico_palavra() {
+static NoAST* parse_logico_palavra_and() {
     NoAST* no = parse_atribuicao_ou_ternario();
-    while (token_atual.tipo == TOK_AND_WORD || token_atual.tipo == TOK_OR_WORD) {
+    while (token_atual.tipo == TOK_AND_WORD) {
         int linha_op = token_atual.linha;
         int coluna_op = token_atual.coluna;
         TokenType op = token_atual.tipo;
         avancar();
         no = criar_no_logico(no, op, parse_atribuicao_ou_ternario());
+        no->linha = linha_op;
+        no->coluna = coluna_op;
+    }
+    return no;
+}
+
+static NoAST* parse_logico_palavra() {
+    NoAST* no = parse_logico_palavra_and();
+    while (token_atual.tipo == TOK_OR_WORD) {
+        int linha_op = token_atual.linha;
+        int coluna_op = token_atual.coluna;
+        TokenType op = token_atual.tipo;
+        avancar();
+        no = criar_no_logico(no, op, parse_logico_palavra_and());
         no->linha = linha_op;
         no->coluna = coluna_op;
     }
@@ -2469,6 +2521,10 @@ static NoAST* parse_expressao() {
 static NoAST* parse_comando();
 
 static NoAST* parse_bloco() {
+    if (++profundidade_parse > 512) {
+        erro_local(token_atual.linha, token_atual.coluna,
+                   "profundidade máxima de blocos excedida");
+    }
     esperar(TOK_LBRACE);
     NoAST** cmds = NULL;
     int qtd = 0;
@@ -2477,6 +2533,7 @@ static NoAST* parse_bloco() {
         cmds[qtd++] = parse_comando();
     }
     esperar(TOK_RBRACE);
+    profundidade_parse--;
     return criar_no_bloco(cmds, qtd);
 }
 
@@ -2852,6 +2909,9 @@ typedef struct {
 typedef struct {
     Variavel* vars;
     int qtd;
+    int cap_vars;
+    int* baldes;
+    int cap_baldes;
 } Escopo;
 
 static Escopo* escopos = NULL;
@@ -2865,6 +2925,9 @@ static void escopo_empilhar(void) {
     }
     escopos[qtd_escopos].vars = NULL;
     escopos[qtd_escopos].qtd = 0;
+    escopos[qtd_escopos].cap_vars = 0;
+    escopos[qtd_escopos].baldes = NULL;
+    escopos[qtd_escopos].cap_baldes = 0;
     qtd_escopos++;
 }
 
@@ -2875,9 +2938,56 @@ static void escopo_desempilhar(void) {
         free(e->vars[i].nome);
         sv_dec(e->vars[i].valor);
     }
+    free(e->baldes);
     free(e->vars);
     e->vars = NULL;
     e->qtd = 0;
+    e->cap_vars = 0;
+    e->baldes = NULL;
+    e->cap_baldes = 0;
+}
+
+static void escopo_rehash(Escopo* e, int nova_cap) {
+    int* novos = malloc(nova_cap * sizeof(int));
+    for (int i = 0; i < nova_cap; i++) novos[i] = -1;
+    int mascara = nova_cap - 1;
+    for (int i = 0; i < e->qtd; i++) {
+        int idx = (int)(hash_chave(e->vars[i].nome) & (unsigned long)mascara);
+        while (novos[idx] != -1) idx = (idx + 1) & mascara;
+        novos[idx] = i;
+    }
+    free(e->baldes);
+    e->baldes = novos;
+    e->cap_baldes = nova_cap;
+}
+
+static int escopo_procurar(Escopo* e, const char* nome) {
+    if (!e->baldes || e->cap_baldes == 0) {
+        for (int i = 0; i < e->qtd; i++) {
+            if (strcmp(e->vars[i].nome, nome) == 0) return i;
+        }
+        return -1;
+    }
+    int mascara = e->cap_baldes - 1;
+    int idx = (int)(hash_chave(nome) & (unsigned long)mascara);
+    while (e->baldes[idx] != -1) {
+        int item = e->baldes[idx];
+        if (strcmp(e->vars[item].nome, nome) == 0) return item;
+        idx = (idx + 1) & mascara;
+    }
+    return -1;
+}
+
+static void escopo_inserir_indice(Escopo* e, int indice) {
+    if (e->cap_baldes == 0) {
+        escopo_rehash(e, 16);
+    } else if (e->qtd * 10 > e->cap_baldes * 7) {
+        escopo_rehash(e, e->cap_baldes * 2);
+    }
+    int mascara = e->cap_baldes - 1;
+    int idx = (int)(hash_chave(e->vars[indice].nome) & (unsigned long)mascara);
+    while (e->baldes[idx] != -1) idx = (idx + 1) & mascara;
+    e->baldes[idx] = indice;
 }
 
 typedef struct {
@@ -2916,19 +3026,22 @@ static void estados_libera(void) {
 
 static void var_guardar_local_com_id(char* nome, SV* valor, int id_estado) {
     Escopo* e = &escopos[qtd_escopos - 1];
-    for (int i = 0; i < e->qtd; i++) {
-        if (strcmp(e->vars[i].nome, nome) == 0) {
-            sv_dec(e->vars[i].valor);
-            e->vars[i].valor = sv_inc(valor);
-            e->vars[i].id_estado = id_estado;
-            return;
-        }
+    int existente = escopo_procurar(e, nome);
+    if (existente >= 0) {
+        sv_dec(e->vars[existente].valor);
+        e->vars[existente].valor = sv_inc(valor);
+        e->vars[existente].id_estado = id_estado;
+        return;
     }
-    e->vars = realloc(e->vars, (e->qtd + 1) * sizeof(Variavel));
+    if (e->qtd >= e->cap_vars) {
+        e->cap_vars = e->cap_vars ? e->cap_vars * 2 : 8;
+        e->vars = realloc(e->vars, e->cap_vars * sizeof(Variavel));
+    }
     e->vars[e->qtd].nome = strdup(nome);
     e->vars[e->qtd].valor = sv_inc(valor);
     e->vars[e->qtd].id_estado = id_estado;
     e->qtd++;
+    escopo_inserir_indice(e, e->qtd - 1);
 }
 
 static void var_guardar_local(char* nome, SV* valor) {
@@ -2942,23 +3055,20 @@ static SV* var_buscar(char* nome) {
         strcpy(nome_array + 1, nome + 2);
         for (int i = qtd_escopos - 1; i >= 0; i--) {
             Escopo* e = &escopos[i];
-            for (int j = 0; j < e->qtd; j++) {
-                if (strcmp(e->vars[j].nome, nome_array) == 0) {
-                    SV* valor = e->vars[j].valor;
-                    int ultimo = (valor->flags & SV_AVOK) ? valor->u.av->qtd - 1 : -1;
-                    free(nome_array);
-                    return sv_new_iv(ultimo);
-                }
+            int j = escopo_procurar(e, nome_array);
+            if (j >= 0) {
+                SV* valor = e->vars[j].valor;
+                int ultimo = (valor->flags & SV_AVOK) ? valor->u.av->qtd - 1 : -1;
+                free(nome_array);
+                return sv_new_iv(ultimo);
             }
         }
         free(nome_array);
     }
     for (int i = qtd_escopos - 1; i >= 0; i--) {
         Escopo* e = &escopos[i];
-        for (int j = 0; j < e->qtd; j++) {
-            if (strcmp(e->vars[j].nome, nome) == 0)
-                return sv_inc(e->vars[j].valor);
-        }
+        int j = escopo_procurar(e, nome);
+        if (j >= 0) return sv_inc(e->vars[j].valor);
     }
     erro_local(ctx_linha, ctx_coluna, "variável '%s' não declarada", nome);
     exit(EXIT_FAILURE);
@@ -2986,6 +3096,16 @@ static SV* interpolar_string(const char* texto) {
         if (*p == '\x01') {
             anexar_bytes(&saida, &len, &cap, "$", 1);
             p++;
+            continue;
+        }
+        if (*p == '$' && p[1] >= '1' && p[1] <= '9') {
+            char nome[3] = {'$', p[1], '\0'};
+            SV* valor = var_buscar(nome);
+            char* valor_txt = sv_str(valor);
+            anexar_bytes(&saida, &len, &cap, valor_txt, strlen(valor_txt));
+            free(valor_txt);
+            sv_dec(valor);
+            p += 2;
             continue;
         }
         if (*p == '$' && (isalpha((unsigned char)p[1]) || p[1] == '_')) {
@@ -3133,18 +3253,17 @@ static SV* sv_copiar(SV* src) {
 static void var_guardar(char* nome, SV* valor) {
     for (int i = qtd_escopos - 1; i >= 0; i--) {
         Escopo* e = &escopos[i];
-        for (int j = 0; j < e->qtd; j++) {
-            if (strcmp(e->vars[j].nome, nome) == 0) {
-                if (nome[0] == '$' && nome[1] >= '1' && nome[1] <= '9' && nome[2] == '\0')
-                    capturas_estao_limpas = 0;
-                if (e->vars[j].id_estado) {
-                    sv_set(e->vars[j].valor, valor);
-                } else {
-                    sv_dec(e->vars[j].valor);
-                    e->vars[j].valor = sv_inc(valor);
-                }
-                return;
+        int j = escopo_procurar(e, nome);
+        if (j >= 0) {
+            if (nome[0] == '$' && nome[1] >= '1' && nome[1] <= '9' && nome[2] == '\0')
+                capturas_estao_limpas = 0;
+            if (e->vars[j].id_estado) {
+                sv_set(e->vars[j].valor, valor);
+            } else {
+                sv_dec(e->vars[j].valor);
+                e->vars[j].valor = sv_inc(valor);
             }
+            return;
         }
     }
     erro_local(ctx_linha, ctx_coluna,
@@ -3160,6 +3279,9 @@ static SubRotina* subs = NULL;
 static int qtd_subs = 0;
 
 static void sub_registrar(char* nome, NoAST* bloco) {
+    for (int i = 0; i < qtd_subs; i++) {
+        if (subs[i].bloco == bloco) return;
+    }
     subs = realloc(subs, (qtd_subs + 1) * sizeof(SubRotina));
     subs[qtd_subs].nome = strdup(nome);
     subs[qtd_subs].bloco = bloco;
@@ -3610,9 +3732,23 @@ static int nome_perigoso_para_paralelo(const char* nome) {
     return 0;
 }
 
+static int texto_tem_interpolacao_perigosa(const char* texto) {
+    if (!texto) return 0;
+    for (const char* p = texto; *p != '\0'; p++) {
+        if (*p != '$') continue;
+        if (p[1] >= '1' && p[1] <= '9') return 1;
+        if ((p[1] == 'a' || p[1] == 'b') &&
+            !(isalnum((unsigned char)p[2]) || p[2] == '_')) return 1;
+        if (strncmp(p + 1, "ARGV", 4) == 0 &&
+            !(isalnum((unsigned char)p[5]) || p[5] == '_')) return 1;
+    }
+    return 0;
+}
+
 static int contem_no_tipo(NoAST* no, TipoAST b1, TipoAST b2, TipoAST b3) {
     if (!no) return 0;
     if (no->tipo == b1 || no->tipo == b2 || no->tipo == b3) return 1;
+    if (no->tipo == AST_STR && texto_tem_interpolacao_perigosa(no->dados.texto)) return 1;
     if (no->tipo == AST_VAR && nome_perigoso_para_paralelo(no->dados.variavel)) return 1;
     if ((no->tipo == AST_MY || no->tipo == AST_ATRIBUICAO) &&
         nome_perigoso_para_paralelo(no->dados.atribuicao.nome)) return 1;
@@ -3730,6 +3866,8 @@ static int contem_no_tipo(NoAST* no, TipoAST b1, TipoAST b2, TipoAST b3) {
 }
 
 static SV* executar_modo_filtro_paralelo(NoAST* bloco, int imprimir, int jobs) {
+    if (jobs < 1) jobs = 1;
+    if (jobs > 64) jobs = 64;
     int qtd_arquivos = readline_qtd;
     TrabalhoFiltro* trabalhos = NULL;
     int qtd_trabalhos = 0;
@@ -3833,10 +3971,12 @@ static SV* executar_modo_filtro_paralelo(NoAST* bloco, int imprimir, int jobs) {
 static SV* avaliar_exit(NoAST* no) {
     long codigo = 0;
     if (no->dados.unario.expr) {
-        SV* valor = avaliar(no->dados.unario.expr);
+        SV* bruto = avaliar(no->dados.unario.expr);
+        SV* valor = sv_copiar(bruto);
         sv_2iv(valor);
         codigo = valor->u.iv;
         sv_dec(valor);
+        sv_dec(bruto);
     }
     exit((int)codigo);
 }
@@ -4331,10 +4471,12 @@ static SV* avaliar_sort(NoAST* no) {
                 if (no->dados.sort_stmt.bloco) {
                     var_guardar("$a", elems[j]);
                     var_guardar("$b", atual);
-                    SV* r = executar(no->dados.sort_stmt.bloco);
+                    SV* r_bruto = executar(no->dados.sort_stmt.bloco);
+                    SV* r = sv_copiar(r_bruto);
                     sv_2nv(r);
                     double c = r->u.nv;
                     sv_dec(r);
+                    sv_dec(r_bruto);
                     cmp = c > 0 ? 1 : (c < 0 ? -1 : 0);
                 } else {
                     cmp = comparar_sv_str(elems[j], atual);
@@ -4800,6 +4942,8 @@ static SV* avaliar_hash(NoAST* no) {
     return resultado;
 }
 
+static int profundidade_chamada = 0;
+
 static SV* chamar_sub(char* nome, NoAST** args, int qtd) {
     NoAST* bloco = NULL;
     for (int i = qtd_subs - 1; i >= 0; i--) {
@@ -4818,6 +4962,11 @@ static SV* chamar_sub(char* nome, NoAST** args, int qtd) {
         SV* arg = avaliar(args[i]);
         av_push(argumentos, arg);
         sv_dec(arg);
+    }
+
+    if (++profundidade_chamada > 512) {
+        erro_local(ctx_linha, ctx_coluna,
+                   "profundidade máxima de chamadas excedida");
     }
 
     int base = qtd_escopos;
@@ -4857,6 +5006,7 @@ static SV* chamar_sub(char* nome, NoAST** args, int qtd) {
     }
     free(ctx);
     qtd_retorno--;
+    profundidade_chamada--;
 
     if (!resultado) resultado = sv_new_iv(0);
     return resultado;

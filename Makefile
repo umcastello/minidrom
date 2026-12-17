@@ -10,7 +10,7 @@ CFLAGS += -flto
 endif
 POD2MAN = pod2man
 POD2MARKDOWN = pod2markdown
-VERSION = 0.2.0
+VERSION = 0.2.1
 PREFIX ?= /usr/local
 DESTDIR ?=
 DISTDIR = minidrom-$(VERSION)
@@ -51,12 +51,12 @@ dist: $(TARBALL)
 $(TARBALL): docs
 	rm -rf "$(DISTDIR)"
 	mkdir -p "$(DISTDIR)/doc" "$(DISTDIR)/man/man1" "$(DISTDIR)/tests" "$(DISTDIR)/benchmark"
-	cp minidrom.c minidrom.h Makefile LICENSE README.md "$(DISTDIR)/"
+	cp minidrom.c minidrom.h Makefile LICENSE README.md CHANGELOG.md install.sh "$(DISTDIR)/"
 	cp doc/minidrom.pod "$(DISTDIR)/doc/"
 	cp man/man1/minidrom.1 "$(DISTDIR)/man/man1/"
 	cp *.dr "$(DISTDIR)/" 2>/dev/null || true
 	cp -R tests/. "$(DISTDIR)/tests/"
-	cp benchmark/run_benchmarks.sh benchmark/results.md benchmark/profile.md "$(DISTDIR)/benchmark/"
+	cp benchmark/run_benchmarks.sh benchmark/results.md benchmark/profile.md benchmark/run_parallel_demo.sh benchmark/parallel_demo_results.md "$(DISTDIR)/benchmark/"
 	tar -czf "$(TARBALL)" "$(DISTDIR)"
 	rm -rf "$(DISTDIR)"
 

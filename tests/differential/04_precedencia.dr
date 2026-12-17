@@ -12,3 +12,6 @@ my $z = 1 && 0;
 say($z);
 
 say((2 > 1) ? "sim" : "nao");
+
+say(1 or 0 and 0);
+say(0 and 1 or 2 and 3);
