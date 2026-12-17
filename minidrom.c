@@ -16,7 +16,7 @@
 #define MINIDROM_NOINLINE
 #endif
 
-#define MINIDROM_VERSION "0.2.1"
+#define MINIDROM_VERSION "0.2.2"
 
 #if defined(__GNUC__)
 #define MINIDROM_COMPILER "GCC " __VERSION__
@@ -3851,7 +3851,6 @@ static int contem_no_tipo(NoAST* no, TipoAST b1, TipoAST b2, TipoAST b3) {
         case AST_DEFINED:
         case AST_KEYS:
         case AST_VALUES:
-        case AST_SORT:
         case AST_LENGTH:
         case AST_EXISTS:
         case AST_CHOMP:
@@ -3860,6 +3859,9 @@ static int contem_no_tipo(NoAST* no, TipoAST b1, TipoAST b2, TipoAST b3) {
         case AST_EXIT:
         case AST_REVERSE:
             return contem_no_tipo(no->dados.unario.expr, b1, b2, b3);
+        case AST_SORT:
+            return contem_no_tipo(no->dados.sort_stmt.bloco, b1, b2, b3) ||
+                   contem_no_tipo(no->dados.sort_stmt.lista, b1, b2, b3);
         default:
             return 0;
     }
@@ -3938,27 +3940,38 @@ static SV* executar_modo_filtro_paralelo(NoAST* bloco, int imprimir, int jobs) {
     }
 
     int status_principal = 0;
+    int primeiro_falha = -1;
     for (int i = 0; i < qtd_trabalhos; i++) {
         int st = 0;
         pid_t resultado_espera;
         do {
             resultado_espera = waitpid(trabalhos[i].pid, &st, 0);
         } while (resultado_espera < 0 && errno == EINTR);
+        int falhou = 0;
+        int codigo_falha = 1;
         if (resultado_espera < 0) {
-            if (status_principal == 0) status_principal = 1;
-        } else if (status_principal == 0) {
-            if (WIFEXITED(st) && WEXITSTATUS(st) != 0) status_principal = WEXITSTATUS(st);
-            else if (WIFSIGNALED(st)) status_principal = 1;
+            falhou = 1;
+        } else if (WIFEXITED(st) && WEXITSTATUS(st) != 0) {
+            falhou = 1;
+            codigo_falha = WEXITSTATUS(st);
+        } else if (WIFSIGNALED(st)) {
+            falhou = 1;
+        }
+        if (falhou && primeiro_falha < 0) {
+            primeiro_falha = i;
+            status_principal = codigo_falha;
         }
     }
 
     for (int i = 0; i < qtd_trabalhos; i++) {
-        FILE* in = fopen(trabalhos[i].temp, "r");
-        if (in) {
-            char buf[8192];
-            size_t n;
-            while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, stdout);
-            fclose(in);
+        if (primeiro_falha < 0 || i <= primeiro_falha) {
+            FILE* in = fopen(trabalhos[i].temp, "r");
+            if (in) {
+                char buf[8192];
+                size_t n;
+                while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, stdout);
+                fclose(in);
+            }
         }
         unlink(trabalhos[i].temp);
         free(trabalhos[i].temp);
@@ -5441,6 +5454,7 @@ int main(int argc, char** argv) {
     int loop_implicito = 0;
     int imprimir_filtro = 0;
     int jobs = 1;
+    int codigo_saida = 0;
     const char* nome_arquivo = NULL;
     char* codigo_inline = NULL;
     char** args_programa = NULL;
@@ -5651,6 +5665,10 @@ int main(int argc, char** argv) {
         SV* resultado = paralelo_seguro
                              ? executar_modo_filtro_paralelo(bloco, imprimir_filtro, jobs)
                              : executar_modo_filtro(bloco, imprimir_filtro);
+        if (paralelo_seguro) {
+            sv_2iv(resultado);
+            codigo_saida = (int)resultado->u.iv;
+        }
         sv_dec(resultado);
         libera_no(bloco, 1);
     } else {
@@ -5677,6 +5695,6 @@ int main(int argc, char** argv) {
     free(pilha_retorno);
     free(pilha_loop);
     free(buffer_lex.dados);
-    return EXIT_SUCCESS;
+    return codigo_saida ? codigo_saida : EXIT_SUCCESS;
 }
 

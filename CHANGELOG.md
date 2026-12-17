@@ -7,6 +7,14 @@ e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/) de forma pragm�
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-17
+
+### Fixed
+
+- Modo paralelo `-j`: o código de saída do primeiro trabalhador que falhar agora é propagado pelo processo principal, e a concatenação da saída para nesse chunk.
+- Detecção de dependências do `-j` agora varre também a lista do `sort` (capturas como `$1` ali forçam fallback sequencial).
+- Regressões novas comparando `-j1` vs `-jN` em divisão por zero e captura dentro de `sort`.
+
 ## [0.2.1] - 2026-12-17
 
 ### Added

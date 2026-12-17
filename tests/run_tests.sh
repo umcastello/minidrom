@@ -317,5 +317,22 @@ else
     not_ok "cli -j sub com state sequencial" "status=$status" "$(cat "$TMP/cli-j-state-sub.err")"
 fi
 
+"$BIN" -j2 -n -e 'say(1 / 0);' "$TMP/input-num.txt" > "$TMP/cli-j-erro.out" 2> "$TMP/cli-j-erro.err"
+status=$?
+if [ "$status" -ne 0 ]; then
+    ok "cli -j erro propaga status"
+else
+    not_ok "cli -j erro propaga status" "esperava status diferente de zero"
+fi
+
+"$BIN" -j2 -n -e 'my @v = sort ("x", $1 // "none"); say(join(",", @v)); $_ =~ /(a)/;' "$TMP/input-cap.txt" > "$TMP/cli-j-sort-cap.out" 2> "$TMP/cli-j-sort-cap.err"
+status=$?
+printf 'none,x\na,x\na,x\na,x\n' > "$TMP/cli-j-sort-cap.expected"
+if [ "$status" -eq 0 ] && diff -q "$TMP/cli-j-sort-cap.expected" "$TMP/cli-j-sort-cap.out" >/dev/null && [ ! -s "$TMP/cli-j-sort-cap.err" ]; then
+    ok "cli -j sort captura sequencial"
+else
+    not_ok "cli -j sort captura sequencial" "status=$status" "$(cat "$TMP/cli-j-sort-cap.err")"
+fi
+
 printf '\n%d passaram, %d falharam\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

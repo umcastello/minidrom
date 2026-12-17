@@ -33,7 +33,7 @@ Revisão aplicada ao modo `-j`:
 - **Ordem/determinismo:** cada trabalhador escreve em um arquivo temporário próprio (`mkstemp`); o pai espera todos e concatena na ordem dos jobs. Não há escrita concorrente no stdout final.
 - **`@ARGV`:** o pai mantém a lista original; workers recebem apenas segmentos/chunks. `@ARGV` não é apagado pelo pai.
 - **Fallback sequencial:** se a AST do programa contém `state`, leitura interna com `<>`, `exit`, variáveis `$1`…`$9` (inclusive interpoladas em strings), `$a`/`$b` ou `@ARGV`, o modo paralelo recua para sequencial para preservar semântica (estado entre linhas, fonte de entrada única, término imediato do processo e capturas/globais que atravessam linhas).
-- **Erros:** um erro em um trabalhador faz o pai sair com o primeiro status não-zero encontrado; mensagens de stderr podem intercalar entre trabalhadores.
+- **Erros:** um erro em um trabalhador faz o pai sair com o primeiro status não-zero encontrado e concatena a saída só até esse chunk (inclusive a saída parcial dele); mensagens de stderr podem intercalar entre trabalhadores. A análise de segurança também varre o comparador **e** a lista do `sort` (capturas ali também forçam sequencial).
 - **Recursos:** teto de 64 trabalhadores; arquivos temporários usam disco em `/tmp` e são removidos ao concatenar. Falha ao criar trabalhador é erro fatal.
 - **Espera robusta:** `waitpid` repete em `EINTR`.
 

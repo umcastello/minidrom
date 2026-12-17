@@ -1,6 +1,6 @@
 # Benchmarks do minidrom
 
-Gerado por `benchmark/run_benchmarks.sh` em 2026-12-17 18:49 UTC.
+Gerado por `benchmark/run_benchmarks.sh` em 2026-12-17 19:35 UTC.
 
 - Ambiente: Linux 7.0.0-43-generic x86_64
 - CPU: CPU(s):                                  20
@@ -10,9 +10,9 @@ Gerado por `benchmark/run_benchmarks.sh` em 2026-12-17 18:49 UTC.
 - hyperfine: hyperfine 1.19.0
 - awk: GNU Awk 5.3.2, API 4.0, PMA Avon 8-g1, (GNU MPFR 4.2.2, GNU MP 6.3.0)
 - perl: v5.40.1
-- minidrom: minidrom 0.2.1
-- Binário minidrom: 400824 bytes; fontes C: 181663 total
-- RSS de startup (Maximum resident set size): minidrom 1500 KB; perl 5952 KB
+- minidrom: minidrom 0.2.2
+- Binário minidrom: 401400 bytes; fontes C: 182257 total
+- RSS de startup (Maximum resident set size): minidrom 1692 KB; perl 6024 KB
 - Dataset sintético: /dados/MINIPERL/benchmark/data/app.log
 - Linhas: 500000, tamanho: 23414998 bytes
 - Warmup: 1 execução por comando antes de medir; runs: 3
@@ -24,174 +24,174 @@ Nota: estes números não são uma promessa geral de velocidade. Afirmamos apena
 ## Startup (imprimir oi)
 
 Benchmark 1: minidrom
-  Time (mean ± σ):     488.3 µs ±   9.1 µs    [User: 293.4 µs, System: 250.0 µs]
-  Range (min … max):   481.8 µs … 498.7 µs    3 runs
+  Time (mean ± σ):     477.1 µs ±  47.5 µs    [User: 189.8 µs, System: 317.7 µs]
+  Range (min … max):   427.2 µs … 521.8 µs    3 runs
  
 Benchmark 2: perl
-  Time (mean ± σ):       2.1 ms ±   0.1 ms    [User: 1.3 ms, System: 0.9 ms]
-  Range (min … max):     2.0 ms …   2.3 ms    3 runs
+  Time (mean ± σ):       2.0 ms ±   0.1 ms    [User: 0.8 ms, System: 1.3 ms]
+  Range (min … max):     1.9 ms …   2.1 ms    3 runs
  
 Benchmark 3: awk
-  Time (mean ± σ):       1.2 ms ±   0.1 ms    [User: 0.2 ms, System: 1.1 ms]
-  Range (min … max):     1.1 ms …   1.2 ms    3 runs
+  Time (mean ± σ):     976.0 µs ± 157.5 µs    [User: 321.3 µs, System: 931.1 µs]
+  Range (min … max):   798.2 µs … 1098.2 µs    3 runs
  
 Summary
   minidrom ran
-    2.40 ± 0.14 times faster than awk
-    4.40 ± 0.24 times faster than perl
+    2.05 ± 0.39 times faster than awk
+    4.22 ± 0.46 times faster than perl
 | Command | Mean [µs] | Min [µs] | Max [µs] | Relative |
 |:---|---:|---:|---:|---:|
-| `minidrom` | 488.3 ± 9.1 | 481.8 | 498.7 | 1.00 |
-| `perl` | 2148.4 ± 110.8 | 2032.8 | 2253.8 | 4.40 ± 0.24 |
-| `awk` | 1169.7 ± 65.6 | 1120.4 | 1244.2 | 2.40 ± 0.14 |
+| `minidrom` | 477.1 ± 47.5 | 427.2 | 521.8 | 1.00 |
+| `perl` | 2013.6 ± 88.9 | 1923.5 | 2101.3 | 4.22 ± 0.46 |
+| `awk` | 976.0 ± 157.5 | 798.2 | 1098.2 | 2.05 ± 0.39 |
 
 ## Contar linhas
 
 Benchmark 1: minidrom
-  Time (mean ± σ):      40.7 ms ±   1.9 ms    [User: 38.5 ms, System: 2.1 ms]
-  Range (min … max):    38.6 ms …  41.9 ms    3 runs
+  Time (mean ± σ):      36.7 ms ±   2.3 ms    [User: 31.7 ms, System: 4.9 ms]
+  Range (min … max):    34.8 ms …  39.3 ms    3 runs
  
 Benchmark 2: perl
-  Time (mean ± σ):      23.4 ms ±   1.9 ms    [User: 19.8 ms, System: 3.4 ms]
-  Range (min … max):    21.7 ms …  25.4 ms    3 runs
+  Time (mean ± σ):      22.2 ms ±   0.8 ms    [User: 17.0 ms, System: 4.9 ms]
+  Range (min … max):    21.4 ms …  23.0 ms    3 runs
  
 Benchmark 3: awk
-  Time (mean ± σ):      46.1 ms ±   4.0 ms    [User: 42.2 ms, System: 3.7 ms]
-  Range (min … max):    42.9 ms …  50.6 ms    3 runs
+  Time (mean ± σ):      49.3 ms ±   3.3 ms    [User: 43.7 ms, System: 5.3 ms]
+  Range (min … max):    45.6 ms …  51.7 ms    3 runs
  
 Benchmark 4: sed
-  Time (mean ± σ):      15.5 ms ±   1.3 ms    [User: 11.6 ms, System: 3.7 ms]
-  Range (min … max):    14.0 ms …  16.4 ms    3 runs
+  Time (mean ± σ):      15.5 ms ±   0.8 ms    [User: 11.4 ms, System: 4.0 ms]
+  Range (min … max):    14.6 ms …  16.0 ms    3 runs
  
 Benchmark 5: grep
-  Time (mean ± σ):     951.2 µs ±  35.5 µs    [User: 672.9 µs, System: 293.6 µs]
-  Range (min … max):   917.5 µs … 988.2 µs    3 runs
+  Time (mean ± σ):     824.3 µs ±  14.2 µs    [User: 401.2 µs, System: 399.6 µs]
+  Range (min … max):   815.3 µs … 840.6 µs    3 runs
  
 Summary
   grep ran
-   16.27 ± 1.46 times faster than sed
-   24.56 ± 2.16 times faster than perl
-   42.83 ± 2.54 times faster than minidrom
-   48.47 ± 4.61 times faster than awk
+   18.81 ± 1.05 times faster than sed
+   26.88 ± 1.07 times faster than perl
+   44.57 ± 2.86 times faster than minidrom
+   59.76 ± 4.09 times faster than awk
 | Command | Mean [ms] | Min [ms] | Max [ms] | Relative |
 |:---|---:|---:|---:|---:|
-| `minidrom` | 40.7 ± 1.9 | 38.6 | 41.9 | 42.83 ± 2.54 |
-| `perl` | 23.4 ± 1.9 | 21.7 | 25.4 | 24.56 ± 2.16 |
-| `awk` | 46.1 ± 4.0 | 42.9 | 50.6 | 48.47 ± 4.61 |
-| `sed` | 15.5 ± 1.3 | 14.0 | 16.4 | 16.27 ± 1.46 |
-| `grep` | 1.0 ± 0.0 | 0.9 | 1.0 | 1.00 |
+| `minidrom` | 36.7 ± 2.3 | 34.8 | 39.3 | 44.57 ± 2.86 |
+| `perl` | 22.2 ± 0.8 | 21.4 | 23.0 | 26.88 ± 1.07 |
+| `awk` | 49.3 ± 3.3 | 45.6 | 51.7 | 59.76 ± 4.09 |
+| `sed` | 15.5 ± 0.8 | 14.6 | 16.0 | 18.81 ± 1.05 |
+| `grep` | 0.8 ± 0.0 | 0.8 | 0.8 | 1.00 |
 
 ## Filtrar linhas com ERROR
 
 Benchmark 1: minidrom
-  Time (mean ± σ):      49.0 ms ±   3.5 ms    [User: 47.6 ms, System: 1.3 ms]
-  Range (min … max):    45.0 ms …  51.4 ms    3 runs
+  Time (mean ± σ):      46.8 ms ±   2.7 ms    [User: 43.3 ms, System: 3.4 ms]
+  Range (min … max):    44.5 ms …  49.9 ms    3 runs
  
 Benchmark 2: perl
-  Time (mean ± σ):      39.4 ms ±   0.4 ms    [User: 35.9 ms, System: 3.4 ms]
-  Range (min … max):    39.0 ms …  39.9 ms    3 runs
+  Time (mean ± σ):      38.4 ms ±   2.4 ms    [User: 33.8 ms, System: 4.4 ms]
+  Range (min … max):    36.3 ms …  41.0 ms    3 runs
  
 Benchmark 3: awk
-  Time (mean ± σ):      56.8 ms ±   1.5 ms    [User: 52.4 ms, System: 4.3 ms]
-  Range (min … max):    55.4 ms …  58.5 ms    3 runs
+  Time (mean ± σ):      56.0 ms ±   1.3 ms    [User: 50.8 ms, System: 5.1 ms]
+  Range (min … max):    55.0 ms …  57.5 ms    3 runs
  
 Benchmark 4: sed
-  Time (mean ± σ):      28.3 ms ±   1.9 ms    [User: 24.5 ms, System: 3.7 ms]
-  Range (min … max):    27.1 ms …  30.6 ms    3 runs
+  Time (mean ± σ):      29.9 ms ±   0.7 ms    [User: 27.1 ms, System: 2.7 ms]
+  Range (min … max):    29.1 ms …  30.4 ms    3 runs
  
 Benchmark 5: grep
-  Time (mean ± σ):     726.9 µs ±  61.4 µs    [User: 267.7 µs, System: 448.8 µs]
-  Range (min … max):   673.2 µs … 793.9 µs    3 runs
+  Time (mean ± σ):     833.1 µs ±  22.3 µs    [User: 426.8 µs, System: 576.2 µs]
+  Range (min … max):   817.9 µs … 858.7 µs    3 runs
  
 Summary
   grep ran
-   38.98 ± 4.24 times faster than sed
-   54.24 ± 4.62 times faster than perl
-   67.47 ± 7.45 times faster than minidrom
-   78.17 ± 6.94 times faster than awk
+   35.91 ± 1.29 times faster than sed
+   46.09 ± 3.08 times faster than perl
+   56.23 ± 3.61 times faster than minidrom
+   67.25 ± 2.37 times faster than awk
 | Command | Mean [ms] | Min [ms] | Max [ms] | Relative |
 |:---|---:|---:|---:|---:|
-| `minidrom` | 49.0 ± 3.5 | 45.0 | 51.4 | 67.47 ± 7.45 |
-| `perl` | 39.4 ± 0.4 | 39.0 | 39.9 | 54.24 ± 4.62 |
-| `awk` | 56.8 ± 1.5 | 55.4 | 58.5 | 78.17 ± 6.94 |
-| `sed` | 28.3 ± 1.9 | 27.1 | 30.6 | 38.98 ± 4.24 |
-| `grep` | 0.7 ± 0.1 | 0.7 | 0.8 | 1.00 |
+| `minidrom` | 46.8 ± 2.7 | 44.5 | 49.9 | 56.23 ± 3.61 |
+| `perl` | 38.4 ± 2.4 | 36.3 | 41.0 | 46.09 ± 3.08 |
+| `awk` | 56.0 ± 1.3 | 55.0 | 57.5 | 67.25 ± 2.37 |
+| `sed` | 29.9 ± 0.7 | 29.1 | 30.4 | 35.91 ± 1.29 |
+| `grep` | 0.8 ± 0.0 | 0.8 | 0.9 | 1.00 |
 
 ## Extrair o terceiro campo
 
 Benchmark 1: minidrom
-  Time (mean ± σ):     473.1 ms ±   2.4 ms    [User: 471.0 ms, System: 1.9 ms]
-  Range (min … max):   471.4 ms … 475.9 ms    3 runs
+  Time (mean ± σ):     471.7 ms ±   0.5 ms    [User: 469.0 ms, System: 2.5 ms]
+  Range (min … max):   471.1 ms … 472.1 ms    3 runs
  
 Benchmark 2: perl
-  Time (mean ± σ):     124.1 ms ±   3.3 ms    [User: 119.3 ms, System: 4.5 ms]
-  Range (min … max):   121.9 ms … 127.9 ms    3 runs
+  Time (mean ± σ):     123.0 ms ±   0.4 ms    [User: 119.0 ms, System: 3.8 ms]
+  Range (min … max):   122.5 ms … 123.2 ms    3 runs
  
 Benchmark 3: awk
-  Time (mean ± σ):      81.6 ms ±   3.8 ms    [User: 76.1 ms, System: 5.4 ms]
-  Range (min … max):    78.8 ms …  85.9 ms    3 runs
+  Time (mean ± σ):      83.1 ms ±   4.4 ms    [User: 78.3 ms, System: 4.6 ms]
+  Range (min … max):    78.1 ms …  86.4 ms    3 runs
  
 Benchmark 4: sed
-  Time (mean ± σ):      1.733 s ±  0.006 s    [User: 1.728 s, System: 0.004 s]
-  Range (min … max):    1.729 s …  1.739 s    3 runs
+  Time (mean ± σ):      1.756 s ±  0.034 s    [User: 1.751 s, System: 0.005 s]
+  Range (min … max):    1.734 s …  1.796 s    3 runs
  
 Summary
   awk ran
-    1.52 ± 0.08 times faster than perl
-    5.80 ± 0.27 times faster than minidrom
-   21.23 ± 0.99 times faster than sed
+    1.48 ± 0.08 times faster than perl
+    5.67 ± 0.30 times faster than minidrom
+   21.13 ± 1.19 times faster than sed
 | Command | Mean [ms] | Min [ms] | Max [ms] | Relative |
 |:---|---:|---:|---:|---:|
-| `minidrom` | 473.1 ± 2.4 | 471.4 | 475.9 | 5.80 ± 0.27 |
-| `perl` | 124.1 ± 3.3 | 121.9 | 127.9 | 1.52 ± 0.08 |
-| `awk` | 81.6 ± 3.8 | 78.8 | 85.9 | 1.00 |
-| `sed` | 1732.6 ± 5.6 | 1729.1 | 1739.0 | 21.23 ± 0.99 |
+| `minidrom` | 471.7 ± 0.5 | 471.1 | 472.1 | 5.67 ± 0.30 |
+| `perl` | 123.0 ± 0.4 | 122.5 | 123.2 | 1.48 ± 0.08 |
+| `awk` | 83.1 ± 4.4 | 78.1 | 86.4 | 1.00 |
+| `sed` | 1756.4 ± 34.1 | 1733.8 | 1795.7 | 21.13 ± 1.19 |
 
 ## Somar a coluna numérica
 
 Benchmark 1: minidrom
-  Time (mean ± σ):     557.3 ms ±  16.5 ms    [User: 554.1 ms, System: 3.0 ms]
-  Range (min … max):   547.6 ms … 576.4 ms    3 runs
+  Time (mean ± σ):     544.8 ms ±  14.0 ms    [User: 540.9 ms, System: 3.7 ms]
+  Range (min … max):   533.9 ms … 560.6 ms    3 runs
  
 Benchmark 2: perl
-  Time (mean ± σ):     132.1 ms ±   1.6 ms    [User: 128.5 ms, System: 3.4 ms]
-  Range (min … max):   130.2 ms … 133.3 ms    3 runs
+  Time (mean ± σ):     135.5 ms ±   0.2 ms    [User: 130.4 ms, System: 4.9 ms]
+  Range (min … max):   135.3 ms … 135.8 ms    3 runs
  
 Benchmark 3: awk
-  Time (mean ± σ):      90.7 ms ±   2.0 ms    [User: 85.8 ms, System: 4.8 ms]
-  Range (min … max):    88.7 ms …  92.8 ms    3 runs
+  Time (mean ± σ):      93.4 ms ±   2.4 ms    [User: 90.3 ms, System: 3.0 ms]
+  Range (min … max):    91.3 ms …  96.1 ms    3 runs
  
 Summary
   awk ran
-    1.46 ± 0.04 times faster than perl
-    6.14 ± 0.23 times faster than minidrom
+    1.45 ± 0.04 times faster than perl
+    5.83 ± 0.21 times faster than minidrom
 | Command | Mean [ms] | Min [ms] | Max [ms] | Relative |
 |:---|---:|---:|---:|---:|
-| `minidrom` | 557.3 ± 16.5 | 547.6 | 576.4 | 6.14 ± 0.23 |
-| `perl` | 132.1 ± 1.6 | 130.2 | 133.3 | 1.46 ± 0.04 |
-| `awk` | 90.7 ± 2.0 | 88.7 | 92.8 | 1.00 |
+| `minidrom` | 544.8 ± 14.0 | 533.9 | 560.6 | 5.83 ± 0.21 |
+| `perl` | 135.5 ± 0.2 | 135.3 | 135.8 | 1.45 ± 0.04 |
+| `awk` | 93.4 ± 2.4 | 91.3 | 96.1 | 1.00 |
 
 ## Filtrar linhas com ERROR em paralelo
 
 Benchmark 1: minidrom -j1
-  Time (mean ± σ):      43.6 ms ±   0.1 ms    [User: 39.7 ms, System: 3.7 ms]
-  Range (min … max):    43.5 ms …  43.7 ms    3 runs
+  Time (mean ± σ):      44.6 ms ±   0.5 ms    [User: 40.3 ms, System: 4.2 ms]
+  Range (min … max):    44.0 ms …  45.0 ms    3 runs
  
 Benchmark 2: minidrom -j4
-  Time (mean ± σ):      17.4 ms ±   1.0 ms    [User: 50.8 ms, System: 5.4 ms]
-  Range (min … max):    16.5 ms …  18.4 ms    3 runs
+  Time (mean ± σ):      18.4 ms ±   0.2 ms    [User: 52.6 ms, System: 6.3 ms]
+  Range (min … max):    18.3 ms …  18.6 ms    3 runs
  
 Benchmark 3: grep
-  Time (mean ± σ):     762.7 µs ±  14.2 µs    [User: 405.6 µs, System: 504.0 µs]
-  Range (min … max):   752.4 µs … 779.0 µs    3 runs
+  Time (mean ± σ):     973.7 µs ± 239.9 µs    [User: 431.1 µs, System: 516.2 µs]
+  Range (min … max):   799.7 µs … 1247.3 µs    3 runs
  
 Summary
   grep ran
-   22.87 ± 1.33 times faster than minidrom -j4
-   57.11 ± 1.08 times faster than minidrom -j1
+   18.93 ± 4.67 times faster than minidrom -j4
+   45.84 ± 11.31 times faster than minidrom -j1
 | Command | Mean [ms] | Min [ms] | Max [ms] | Relative |
 |:---|---:|---:|---:|---:|
-| `minidrom -j1` | 43.6 ± 0.1 | 43.5 | 43.7 | 57.11 ± 1.08 |
-| `minidrom -j4` | 17.4 ± 1.0 | 16.5 | 18.4 | 22.87 ± 1.33 |
-| `grep` | 0.8 ± 0.0 | 0.8 | 0.8 | 1.00 |
+| `minidrom -j1` | 44.6 ± 0.5 | 44.0 | 45.0 | 45.84 ± 11.31 |
+| `minidrom -j4` | 18.4 ± 0.2 | 18.3 | 18.6 | 18.93 ± 4.67 |
+| `grep` | 1.0 ± 0.2 | 0.8 | 1.2 | 1.00 |
 

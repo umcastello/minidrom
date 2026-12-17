@@ -81,8 +81,8 @@ PGO não é usado por padrão; se for adotado no futuro, continuará opcional e 
 
 Tarball de release:
 
-    tar xzf minidrom-0.2.1.tar.gz
-    cd minidrom-0.2.1
+    tar xzf minidrom-0.2.2.tar.gz
+    cd minidrom-0.2.2
     make
     make test
     sudo make install
