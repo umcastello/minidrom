@@ -53,6 +53,8 @@ Este arquivo orienta humanos e agentes ao trabalhar neste repositório.
 - Aviso com linha/coluna quando string não numérica é usada em operação aritmética.
 - Aviso com linha/coluna quando `undef` é usado em operação numérica ou como string (mas não em contexto booleano/`defined`/`//`).
 - Contexto simplificado em relação ao Perl: escalar guarda o valor como está (array stringificada por espaços, não contagem); lista vale para atribuições a `@`/`%`, argumentos e iteração.
+- Escopo próximo ao léxico em runtime: subrotinas enxergam o escopo de arquivo e seus locais, não os locais da chamadora; blocos criam escopo. `and`/`or` têm precedência menor que a atribuição (como no Perl); `&&`/`||`, maior.
+- Leituras numéricas comuns não destroem a string original; atribuições copiam valores/coleções (`@b = @a` é independente de `@a`).
 
 ### CLI
 
@@ -62,7 +64,7 @@ Este arquivo orienta humanos e agentes ao trabalhar neste repositório.
 - `-c` valida a sintaxe sem executar.
 - `-e 'code'` executa código inline (aceita múltiplos `-e`, concatenados por linha).
 - `-n`/`-p` envolvem o programa num loop implícito de leitura de linhas (`-p` imprime `$_` ao final de cada iteração).
-- `-j N`/`--jobs=N` executa `-n`/`-p` em paralelo por fork sobre arquivos/chunks, preservando a ordem da saída (desligado por padrão com `-j 1`; recua para sequencial se o código usa `state`, `<>` interno ou `exit`).
+- `-j N`/`--jobs=N` executa `-n`/`-p` em paralelo por fork sobre arquivos/chunks, preservando a ordem da saída (desligado por padrão com `-j 1`; recua para sequencial se o código usa `state`, `<>` interno, `exit`, capturas `$1`…`$9`, `$a`/`$b` ou `@ARGV`).
 - `-h` / `--help` mostra ajuda.
 - `-v` / `--version` mostra versão (`MINIDROM_VERSION` em `minidrom.c`).
 - `--` encerra parsing de opções.
@@ -75,7 +77,7 @@ Este arquivo orienta humanos e agentes ao trabalhar neste repositório.
 - `doc/minidrom.pod` — **fonte única** da documentação.
 - `README.md` e `man/man1/minidrom.1` — gerados a partir do POD.
 - `*.dr` — exemplos/testes manuais.
-- `tests/` — suíte automatizada (`tests/run_tests.sh`, casos válidos/inválidos e saídas esperadas).
+- `tests/` — suíte automatizada (`tests/run_tests.sh`, casos válidos/inválidos, saídas esperadas e diferenciais contra o Perl em `tests/differential/`).
 - `benchmark/` — benchmarks reproduzíveis com `hyperfine` e resultados em `benchmark/results.md`.
 - `LICENSE` — GPLv3.
 
@@ -212,6 +214,12 @@ Minha recomendação de rota:
 - 33 Paralelismo opcional `-j N` — modo desligado por padrão para filtros/mapas paralelizáveis sobre arquivos ou chunks, preservando a ordem da saída e o determinismo; começar por fork de processos ou workers por arquivo, nunca por threads compartilhando o runtime sem auditoria. (concluído)
 - 34 Sem promessas de velocidade — só afirmar vantagens comprovadas em `benchmark/results.md` (startup, tamanho, memória e, se provado, tarefas grandes paralelizáveis); não vender “mais rápido que grep/awk” como promessa geral. (concluído)
 - 35 Portabilidade das otimizações — qualquer uso de `-march=native`, LTO, PGO ou APIs específicas de CPU deve ser opcional, documentado e não pode bloquear build simples com `make` em outras máquinas. (concluído)
-- 36 Revisão de riscos do paralelismo — só avançar se não comprometer simplicidade/auditabilidade: sem races, sem apagar `@ARGV` ou alterar ordem de saída, com fallback single-thread equivalente e testes comparando `-j 1` vs `-j N`. (concluído) 
+- 36 Revisão de riscos do paralelismo — só avançar se não comprometer simplicidade/auditabilidade: sem races, sem apagar `@ARGV` ou alterar ordem de saída, com fallback single-thread equivalente e testes comparando `-j 1` vs `-j N`. (concluído)
+- 37 Limites do lexer (pausa de novas features até concluir 37–41) — eliminar buffer fixo de 4096 bytes sem checagem: identificadores/strings longos devem usar armazenamento dinâmico ou erro explícito; nunca truncar silenciosamente nem causar SIGSEGV. Adicionar regressão com identificador/string >4096. (concluído)
+- 38 Conversões não destrutivas e cópia de coleções — leitura numérica não pode destruir a representação em string (ex.: `"001" + 1` preserva `$codigo eq "001"`); definir e implementar cópia real de arrays/hashes na atribuição (ex.: `@b = @a` independente de `@a`), inclusive nos elementos. (concluído)
+- 39 Escopo e precedência especificados — decidir/documentar escopo léxico vs dinâmico atual e a precedência de `and`/`or` frente à atribuição (ex.: `$x = 1 and 0`); alinhar ao Perl ou documentar a divergência com testes nomeados. (concluído)
+- 40 Equivalência do paralelismo — restringir/documentar `-j` apenas para programas independentes por linha/chunk; dependências entre linhas (capturas `$1`…`$9`, globais mutáveis, estado) devem ter fallback sequencial, aviso ou erro explícito. Testes `-j 1` vs `-j N` obrigatórios para os casos suportados. (concluído)
+- 41 Testes diferenciais contra Perl — ampliar a suíte com casos comparados ao Perl para os comportamentos que o minidrom promete preservar (coerção, cópia, escopo, precedência, `undef`, contexto), separando divergências deliberadas e documentadas. (concluído)
+- 42 Escalabilidade interna (depois da semântica) — localização de token sem varrer a fonte inteira por token, tabelas hash para variáveis/chaves em vez de busca linear e crescimento amortizado de arrays, mantendo simplicidade e portabilidade. (concluído) 
 
 

@@ -1,0 +1,21 @@
+my $x = "global";
+
+sub ler {
+    say($x);
+}
+
+sub chama {
+    my $x = "local";
+    ler();
+}
+
+chama();
+say($x);
+
+{
+    my $x = "bloco";
+    ler();
+    say($x);
+}
+
+say($x);

@@ -51,8 +51,8 @@ PGO não é usado por padrão; se for adotado no futuro, continuará opcional e 
 
 Tarball de release:
 
-  tar xzf minidrom-0.1.0.tar.gz
-  cd minidrom-0.1.0
+  tar xzf minidrom-0.2.0.tar.gz
+  cd minidrom-0.2.0
   make
   make test
   sudo make install
@@ -79,7 +79,7 @@ Como B<-n>, mas imprime C<$_> ao final de cada iteração.
 
 =item B<-j> I<N>
 
-Executa os modos B<-n>/B<-p> com I<N> trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. Se o programa usa C<state>, leitura interna com C<< <> >> ou C<exit>, o minidrom recua automaticamente para execução sequencial para preservar a semântica
+Executa os modos B<-n>/B<-p> com I<N> trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. O modo paralelo só é usado para programas independentes por linha/chunk: se o programa usa C<state>, leitura interna com C<< <> >>, C<exit>, capturas C<$1>…C<$9>, C<$a>/C<$b> ou C<@ARGV>, o minidrom recua automaticamente para execução sequencial para preservar a semântica
 
 =item B<-h>, B<--help>
 
@@ -103,7 +103,7 @@ Avisos também incluem linha e coluna, por exemplo quando uma string não numér
 
 =head1 CONTEXTO
 
-O minidrom simplifica os contextos do Perl. Em contexto void (statement), o resultado é descartado. Em contexto de lista — lado direito de C<@array>/C<%hash>, argumentos, C<foreach>, C<grep>, C<map>, C<split> e afins — valores são tratados como listas. Em contexto escalar, porém, o valor é mantido como está: atribuir um array a um escalar guarda o array (que é stringificado como os elementos separados por espaço), e não o número de elementos como no Perl; para contar elementos, use C<$#array + 1>. Da mesma forma, atribuir uma lista literal a um escalar guarda a lista, não apenas o último elemento. Operadores impõem contexto numérico ou de string aos operandos, com coerção; usar C<undef> em contexto numérico ou de string gera aviso com linha/coluna, mas usar em contexto booleano ou com C<defined>/C<//> não gera aviso por esse uso.
+O minidrom simplifica os contextos do Perl. Em contexto void (statement), o resultado é descartado. Em contexto de lista — lado direito de C<@array>/C<%hash>, argumentos, C<foreach>, C<grep>, C<map>, C<split> e afins — valores são tratados como listas. Em contexto escalar, porém, o valor é mantido como está: atribuir um array a um escalar guarda o array (que é stringificado como os elementos separados por espaço), e não o número de elementos como no Perl; para contar elementos, use C<$#array + 1>. Da mesma forma, atribuir uma lista literal a um escalar guarda a lista, não apenas o último elemento. Operadores impõem contexto numérico ou de string aos operandos, com coerção; usar C<undef> em contexto numérico ou de string gera aviso com linha/coluna, mas usar em contexto booleano ou com C<defined>/C<//> não gera aviso por esse uso. Leituras numéricas comuns não destroem a representação em string do original (por exemplo, C<"001" + 1> não muda a variável), e atribuições copiam arrays/hashes em vez de compartilhá-los. O escopo segue uma aproximação léxica em tempo de execução: uma subrotina enxerga o escopo de arquivo e seus próprios locais, mas não os locais da chamadora; blocos soltos criam escopo. A precedência segue o Perl nos pontos relevantes: C<&&>/C<||> ligam mais forte que a atribuição, enquanto C<and>/C<or> ligam mais fraco (por exemplo, C<$x = 1 and 0> atribui C<1> a C<$x>).
 
 =head1 FEATURES
 

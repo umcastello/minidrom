@@ -1,0 +1,25 @@
+my %h;
+for my $i (0 .. 2000) {
+    $h{"k" . $i} = $i;
+}
+
+my $n = 0;
+foreach my $k (keys %h) {
+    $n++;
+}
+say($n);
+say($h{"k2000"});
+
+my @a;
+my $s = 0;
+for my $i (0 .. 5000) {
+    push @a, $i;
+}
+foreach my $v (@a) {
+    $s = $s + $v;
+}
+say($s);
+
+unshift @a, 999;
+say($a[0]);
+say(pop @a);

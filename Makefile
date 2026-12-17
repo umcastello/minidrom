@@ -10,7 +10,7 @@ CFLAGS += -flto
 endif
 POD2MAN = pod2man
 POD2MARKDOWN = pod2markdown
-VERSION = 0.1.0
+VERSION = 0.2.0
 PREFIX ?= /usr/local
 DESTDIR ?=
 DISTDIR = minidrom-$(VERSION)

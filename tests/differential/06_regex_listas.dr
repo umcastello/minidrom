@@ -1,0 +1,18 @@
+my @a = (3, 1, 2);
+my @s = sort { $a <=> $b } @a;
+say(join(",", @s));
+
+my %h = (Bruno => 30, Ana => 25);
+foreach my $pessoa (sort keys %h) {
+    say("$pessoa:$h{$pessoa}");
+}
+
+my $t = "foo123";
+if ($t =~ /([a-z]+)([0-9]+)/) {
+    say($1);
+    say($2);
+}
+
+my $u = "hello";
+$u =~ s/l/L/g;
+say($u);

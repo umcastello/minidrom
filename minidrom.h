@@ -36,6 +36,7 @@ struct SV {
 struct AV {
     SV** elementos;
     int qtd;
+    int cap;
 };
 
 typedef struct {
@@ -46,6 +47,9 @@ typedef struct {
 struct HV {
     HashItem* itens;
     int qtd;
+    int cap_itens;
+    int* baldes;
+    int cap_baldes;
 };
 
 SV* sv_new_iv(long valor);

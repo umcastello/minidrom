@@ -1,0 +1,15 @@
+my $x;
+my $zero = 0;
+my %h = (vazia => "");
+
+say(defined($x) ? "def" : "undef");
+say(defined($zero) ? "def" : "undef");
+say(exists $h{"vazia"} ? "existe" : "nao");
+say(exists $h{"outra"} ? "existe" : "nao");
+say($x // "padrao");
+say($zero // "padrao");
+if ($x) {
+    say("sim");
+} else {
+    say("nao");
+}

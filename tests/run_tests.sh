@@ -258,5 +258,23 @@ else
     not_ok "cli -j invalido" "esperava status diferente de zero"
 fi
 
+printf 'a\na\na\na\n' > "$TMP/input-cap.txt"
+"$BIN" -j2 -n -e 'say($1 // "none"); $_ =~ /(a)/;' "$TMP/input-cap.txt" > "$TMP/cli-j-cap.out" 2> "$TMP/cli-j-cap.err"
+status=$?
+printf 'none\na\na\na\n' > "$TMP/cli-j-cap.expected"
+if [ "$status" -eq 0 ] && diff -q "$TMP/cli-j-cap.expected" "$TMP/cli-j-cap.out" >/dev/null && [ ! -s "$TMP/cli-j-cap.err" ]; then
+    ok "cli -j capturas sequencial"
+else
+    not_ok "cli -j capturas sequencial" "status=$status" "$(cat "$TMP/cli-j-cap.err")"
+fi
+
+if "$ROOT/tests/run_differential.sh" > "$TMP/differential.out" 2>&1; then
+    cat "$TMP/differential.out"
+    ok "diferenciais vs Perl"
+else
+    cat "$TMP/differential.out"
+    not_ok "diferenciais vs Perl"
+fi
+
 printf '\n%d passaram, %d falharam\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

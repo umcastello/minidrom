@@ -1,0 +1,12 @@
+my $x = 9;
+$x = 1 and 0;
+say($x);
+
+$x = 0 or 5;
+say($x);
+
+my $y = 0 || 5;
+say($y);
+
+my $z = 1 && 0;
+say($z);

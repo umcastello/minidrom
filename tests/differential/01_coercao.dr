@@ -1,0 +1,5 @@
+my $codigo = "001";
+say($codigo + 1);
+say($codigo);
+say(($codigo eq "001") ? "sim" : "nao");
+say(("10" == 10) ? "sim" : "nao");

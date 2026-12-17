@@ -32,16 +32,22 @@ Revisão aplicada ao modo `-j`:
 
 - **Ordem/determinismo:** cada trabalhador escreve em um arquivo temporário próprio (`mkstemp`); o pai espera todos e concatena na ordem dos jobs. Não há escrita concorrente no stdout final.
 - **`@ARGV`:** o pai mantém a lista original; workers recebem apenas segmentos/chunks. `@ARGV` não é apagado pelo pai.
-- **Fallback sequencial:** se a AST do programa contém `state`, leitura interna com `<>` ou `exit`, o modo paralelo recua para sequencial para preservar semântica (estado entre linhas, fonte de entrada única e término imediato do processo).
+- **Fallback sequencial:** se a AST do programa contém `state`, leitura interna com `<>`, `exit`, variáveis `$1`…`$9`, `$a`/`$b` ou `@ARGV`, o modo paralelo recua para sequencial para preservar semântica (estado entre linhas, fonte de entrada única, término imediato do processo e capturas/obras globais que atravessam linhas).
 - **Erros:** um erro em um trabalhador faz o pai sair com o primeiro status não-zero encontrado; mensagens de stderr podem intercalar entre trabalhadores.
 - **Recursos:** teto de 64 trabalhadores; arquivos temporários usam disco em `/tmp` e são removidos ao concatenar. Falha ao criar trabalhador é erro fatal.
 - **Espera robusta:** `waitpid` repete em `EINTR`.
 
 Limitação assumida: em modo paralelo, `state` nunca é compartilhado entre chunks justamente porque esses programas recuam para sequencial.
 
+## Escalabilidade interna (item 42)
+
+- Linha/coluna de token agora usa cache incremental (não varre a fonte inteira por token).
+- Hashes ganharam índice por buckets hash mantendo a ordem de inserção em `itens` para `keys`/`values`.
+- Arrays (`AV`) passaram a ter capacidade amortizada (`cap`) em `av_push`/`unshift`.
+
 ## Próximos gargalos prováveis
 
 - `regexec` da libc (padrões reais por linha);
 - alocações por linha (`sv_new_pv`, campos de `split`);
-- busca linear de variáveis em escopos e de chaves em hashes;
+- busca linear de variáveis em escopos (ainda não é tabela hash);
 - push/pop de escopo por bloco/iteração.

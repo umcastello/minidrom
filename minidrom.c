@@ -16,7 +16,7 @@
 #define MINIDROM_NOINLINE
 #endif
 
-#define MINIDROM_VERSION "0.1.0"
+#define MINIDROM_VERSION "0.2.0"
 
 #if defined(__GNUC__)
 #define MINIDROM_COMPILER "GCC " __VERSION__
@@ -48,6 +48,7 @@ static void aviso_local(int linha, int coluna, const char* formato, ...);
 static void compilar_regex(regex_t* re, const char* padrao, int icase);
 
 static char* sv_str(SV* sv);
+static SV* sv_copiar(SV* src);
 
 MINIDROM_NOINLINE SV* sv_new_iv(long valor) {
     SV* sv = malloc(sizeof(SV));
@@ -247,11 +248,20 @@ AV* av_new() {
     AV* av = malloc(sizeof(AV));
     av->elementos = NULL;
     av->qtd = 0;
+    av->cap = 0;
     return av;
 }
 
+static void av_reservar(AV* av, int necessaria) {
+    if (necessaria <= av->cap) return;
+    int nova_cap = av->cap ? av->cap : 8;
+    while (nova_cap < necessaria) nova_cap *= 2;
+    av->elementos = realloc(av->elementos, nova_cap * sizeof(SV*));
+    av->cap = nova_cap;
+}
+
 void av_push(AV* av, SV* sv) {
-    av->elementos = realloc(av->elementos, (av->qtd + 1) * sizeof(SV*));
+    av_reservar(av, av->qtd + 1);
     av->elementos[av->qtd++] = sv_inc(sv);
 }
 
@@ -273,28 +283,80 @@ HV* hv_new() {
     HV* hv = malloc(sizeof(HV));
     hv->itens = NULL;
     hv->qtd = 0;
+    hv->cap_itens = 0;
+    hv->baldes = NULL;
+    hv->cap_baldes = 0;
     return hv;
 }
 
-void hv_store(HV* hv, char* chave, SV* valor) {
-    for (int i = 0; i < hv->qtd; i++) {
-        if (strcmp(hv->itens[i].chave, chave) == 0) {
-            sv_dec(hv->itens[i].valor);
-            hv->itens[i].valor = sv_inc(valor);
-            return;
-        }
+static unsigned long hash_chave(const char* chave) {
+    unsigned long h = 1469598103934665603UL;
+    for (const unsigned char* p = (const unsigned char*)chave; *p != '\0'; p++) {
+        h ^= (unsigned long)(*p);
+        h *= 1099511628211UL;
     }
-    hv->itens = realloc(hv->itens, (hv->qtd + 1) * sizeof(HashItem));
-    hv->itens[hv->qtd].chave = strdup(chave);
-    hv->itens[hv->qtd].valor = sv_inc(valor);
+    return h;
+}
+
+static void hv_rehash(HV* hv, int nova_cap) {
+    int* novos = malloc(nova_cap * sizeof(int));
+    for (int i = 0; i < nova_cap; i++) novos[i] = -1;
+    int mascara = nova_cap - 1;
+    for (int i = 0; i < hv->qtd; i++) {
+        int idx = (int)(hash_chave(hv->itens[i].chave) & (unsigned long)mascara);
+        while (novos[idx] != -1) idx = (idx + 1) & mascara;
+        novos[idx] = i;
+    }
+    free(hv->baldes);
+    hv->baldes = novos;
+    hv->cap_baldes = nova_cap;
+}
+
+static int hv_procurar(HV* hv, const char* chave) {
+    if (!hv->baldes || hv->cap_baldes == 0) return -1;
+    int mascara = hv->cap_baldes - 1;
+    int idx = (int)(hash_chave(chave) & (unsigned long)mascara);
+    while (hv->baldes[idx] != -1) {
+        int item = hv->baldes[idx];
+        if (strcmp(hv->itens[item].chave, chave) == 0) return item;
+        idx = (idx + 1) & mascara;
+    }
+    return -1;
+}
+
+void hv_store(HV* hv, char* chave, SV* valor) {
+    int existente = hv_procurar(hv, chave);
+    if (existente >= 0) {
+        sv_dec(hv->itens[existente].valor);
+        hv->itens[existente].valor = sv_inc(valor);
+        return;
+    }
+
+    if (hv->cap_baldes == 0) {
+        hv_rehash(hv, 16);
+    } else if ((hv->qtd + 1) * 10 > hv->cap_baldes * 7) {
+        hv_rehash(hv, hv->cap_baldes * 2);
+    }
+
+    if (hv->qtd >= hv->cap_itens) {
+        hv->cap_itens = hv->cap_itens ? hv->cap_itens * 2 : 8;
+        hv->itens = realloc(hv->itens, hv->cap_itens * sizeof(HashItem));
+    }
+
+    int novo = hv->qtd;
+    hv->itens[novo].chave = strdup(chave);
+    hv->itens[novo].valor = sv_inc(valor);
     hv->qtd++;
+
+    int mascara = hv->cap_baldes - 1;
+    int idx = (int)(hash_chave(chave) & (unsigned long)mascara);
+    while (hv->baldes[idx] != -1) idx = (idx + 1) & mascara;
+    hv->baldes[idx] = novo;
 }
 
 SV* hv_fetch(HV* hv, char* chave) {
-    for (int i = 0; i < hv->qtd; i++) {
-        if (strcmp(hv->itens[i].chave, chave) == 0)
-            return sv_inc(hv->itens[i].valor);
-    }
+    int item = hv_procurar(hv, chave);
+    if (item >= 0) return sv_inc(hv->itens[item].valor);
     erro_local(ctx_linha, ctx_coluna, "chave '%s' não encontrada no hash", chave);
     exit(EXIT_FAILURE);
 }
@@ -304,6 +366,7 @@ void hv_libera(HV* hv) {
         free(hv->itens[i].chave);
         sv_dec(hv->itens[i].valor);
     }
+    free(hv->baldes);
     free(hv->itens);
     free(hv);
 }
@@ -397,7 +460,9 @@ typedef enum {
     TOK_UNSHIFT,
     TOK_REVERSE,
     TOK_CMP,
-    TOK_SPACESHIP
+    TOK_SPACESHIP,
+    TOK_AND_WORD,
+    TOK_OR_WORD
 } TokenType;
 
 static const char* nome_token(TokenType tipo) {
@@ -487,6 +552,8 @@ static const char* nome_token(TokenType tipo) {
         case TOK_REVERSE: return "reverse";
         case TOK_CMP: return "cmp";
         case TOK_SPACESHIP: return "<=>";
+        case TOK_AND_WORD: return "and";
+        case TOK_OR_WORD: return "or";
     }
     return "token desconhecido";
 }
@@ -503,13 +570,52 @@ static int posicao;
 static int token_inicio;
 static int token_anterior_linha = 1;
 static int token_anterior_coluna = 1;
-static char buffer[4096];
+typedef struct {
+    char* dados;
+    size_t len;
+    size_t cap;
+} BufferLex;
+
+static BufferLex buffer_lex;
+
+static void buffer_limpar(void) {
+    buffer_lex.len = 0;
+    if (buffer_lex.dados) buffer_lex.dados[0] = '\0';
+}
+
+static void buffer_anexar(char c) {
+    if (buffer_lex.len + 2 > buffer_lex.cap) {
+        buffer_lex.cap = buffer_lex.cap ? buffer_lex.cap * 2 : 256;
+        buffer_lex.dados = realloc(buffer_lex.dados, buffer_lex.cap);
+    }
+    buffer_lex.dados[buffer_lex.len++] = c;
+    buffer_lex.dados[buffer_lex.len] = '\0';
+}
+
+static const char* buffer_texto(void) {
+    return buffer_lex.dados ? buffer_lex.dados : "";
+}
+
 static Token token_atual;
 
+static int cache_posicao = 0;
+static int cache_linha = 1;
+static int cache_coluna = 1;
+
 static void posicao_para_linha_coluna(int pos, int* linha, int* coluna) {
-    int l = 1;
-    int c = 1;
-    for (int i = 0; i < pos && codigo_fonte[i] != '\0'; i++) {
+    int l;
+    int c;
+    int i;
+    if (pos >= cache_posicao) {
+        l = cache_linha;
+        c = cache_coluna;
+        i = cache_posicao;
+    } else {
+        l = 1;
+        c = 1;
+        i = 0;
+    }
+    for (; i < pos && codigo_fonte[i] != '\0'; i++) {
         if (codigo_fonte[i] == '\n') {
             l++;
             c = 1;
@@ -517,6 +623,9 @@ static void posicao_para_linha_coluna(int pos, int* linha, int* coluna) {
             c++;
         }
     }
+    cache_posicao = pos;
+    cache_linha = l;
+    cache_coluna = c;
     *linha = l;
     *coluna = c;
 }
@@ -548,7 +657,7 @@ static void voltar_char(void) {
     posicao--;
 }
 
-static Token criar_token(TokenType tipo, char* valor) {
+static Token criar_token(TokenType tipo, const char* valor) {
     Token t;
     t.tipo = tipo;
     t.valor = valor ? strdup(valor) : NULL;
@@ -576,13 +685,13 @@ static int token_espera_operando(TokenType t) {
 }
 
 static Token ler_palavra() {
-    int i = 0;
     char c;
+    buffer_limpar();
     while ((c = proximo_char()) != '\0' &&
            (isalnum((unsigned char)c) || c == '_'))
-        buffer[i++] = c;
+        buffer_anexar(c);
     voltar_char();
-    buffer[i] = '\0';
+    const char* buffer = buffer_texto();
 
     if (strcmp(buffer, "my") == 0) return criar_token(TOK_MY, NULL);
     if (strcmp(buffer, "state") == 0) return criar_token(TOK_STATE, NULL);
@@ -600,8 +709,8 @@ static Token ler_palavra() {
     if (strcmp(buffer, "say") == 0) return criar_token(TOK_SAY, NULL);
     if (strcmp(buffer, "grep") == 0) return criar_token(TOK_GREP, NULL);
     if (strcmp(buffer, "map") == 0) return criar_token(TOK_MAP, NULL);
-    if (strcmp(buffer, "and") == 0) return criar_token(TOK_AND, NULL);
-    if (strcmp(buffer, "or") == 0) return criar_token(TOK_OR, NULL);
+    if (strcmp(buffer, "and") == 0) return criar_token(TOK_AND_WORD, NULL);
+    if (strcmp(buffer, "or") == 0) return criar_token(TOK_OR_WORD, NULL);
     if (strcmp(buffer, "eq") == 0) return criar_token(TOK_EQSTR, NULL);
     if (strcmp(buffer, "ne") == 0) return criar_token(TOK_NEQSTR, NULL);
     if (strcmp(buffer, "lt") == 0) return criar_token(TOK_LTSTR, NULL);
@@ -637,33 +746,32 @@ static Token ler_palavra() {
 
 static Token ler_substituicao() {
     char delim = proximo_char();
-    int i = 0;
     char c;
+    buffer_limpar();
 
     while ((c = proximo_char()) != '\0' && c != delim) {
         if (c == '\\' && codigo_fonte[posicao] == delim) {
-            if (i < (int)sizeof(buffer) - 1) buffer[i++] = proximo_char();
+            buffer_anexar(proximo_char());
             continue;
         }
-        if (i < (int)sizeof(buffer) - 1) buffer[i++] = c;
+        buffer_anexar(c);
     }
-    if (i < (int)sizeof(buffer) - 1) buffer[i++] = '\x1f';
+    buffer_anexar('\x1f');
 
     while ((c = proximo_char()) != '\0' && c != delim) {
         if (c == '\\' && codigo_fonte[posicao] != '\0') {
-            if (i < (int)sizeof(buffer) - 1) buffer[i++] = c;
-            if (i < (int)sizeof(buffer) - 1) buffer[i++] = proximo_char();
+            buffer_anexar(c);
+            buffer_anexar(proximo_char());
             continue;
         }
-        if (i < (int)sizeof(buffer) - 1) buffer[i++] = c;
+        buffer_anexar(c);
     }
-    if (i < (int)sizeof(buffer) - 1) buffer[i++] = '\x1f';
+    buffer_anexar('\x1f');
 
     while (isalpha((unsigned char)codigo_fonte[posicao])) {
-        if (i < (int)sizeof(buffer) - 1) buffer[i++] = proximo_char();
+        buffer_anexar(proximo_char());
     }
-    buffer[i] = '\0';
-    return criar_token(TOK_SUBST, buffer);
+    return criar_token(TOK_SUBST, buffer_texto());
 }
 
 static Token proximo_token() {
@@ -698,49 +806,46 @@ static Token proximo_token() {
     }
 
     if (c == '$' || c == '@' || (c == '%' && esperando_operando)) {
-        int i = 0;
-        buffer[i++] = c;
+        buffer_limpar();
+        buffer_anexar(c);
         if (c == '$' && codigo_fonte[posicao] == '#')
-            buffer[i++] = proximo_char();
+            buffer_anexar(proximo_char());
         while ((c = proximo_char()) != '\0' &&
                (isalnum((unsigned char)c) || c == '_'))
-            buffer[i++] = c;
+            buffer_anexar(c);
         voltar_char();
-        buffer[i] = '\0';
-        return criar_token(TOK_VAR, buffer);
+        return criar_token(TOK_VAR, buffer_texto());
     }
 
     if (isdigit((unsigned char)c) ||
         (c == '-' && isdigit((unsigned char)codigo_fonte[posicao]))) {
-        int i = 0;
-        buffer[i++] = c;
+        buffer_limpar();
+        buffer_anexar(c);
         while (isdigit((unsigned char)codigo_fonte[posicao]))
-            buffer[i++] = proximo_char();
+            buffer_anexar(proximo_char());
         if (codigo_fonte[posicao] == '.' &&
             isdigit((unsigned char)codigo_fonte[posicao + 1])) {
-            buffer[i++] = proximo_char();
+            buffer_anexar(proximo_char());
             while (isdigit((unsigned char)codigo_fonte[posicao]))
-                buffer[i++] = proximo_char();
+                buffer_anexar(proximo_char());
         }
-        buffer[i] = '\0';
-        return criar_token(TOK_NUM, buffer);
+        return criar_token(TOK_NUM, buffer_texto());
     }
 
     if (c == '\'') {
-        int i = 0;
+        buffer_limpar();
         while ((c = proximo_char()) != '\0' && c != '\'') {
             if (c == '\\' && codigo_fonte[posicao] != '\0' &&
                 (codigo_fonte[posicao] == '\'' || codigo_fonte[posicao] == '\\')) {
                 c = proximo_char();
             }
-            if (i < (int)sizeof(buffer) - 1) buffer[i++] = c;
+            buffer_anexar(c);
         }
-        buffer[i] = '\0';
-        return criar_token(TOK_STRING_LIT, buffer);
+        return criar_token(TOK_STRING_LIT, buffer_texto());
     }
 
     if (c == '"') {
-        int i = 0;
+        buffer_limpar();
         while ((c = proximo_char()) != '\0' && c != '"') {
             if (c == '\\' && codigo_fonte[posicao] != '\0') {
                 char escapado = proximo_char();
@@ -753,10 +858,9 @@ static Token proximo_token() {
                     default: c = escapado; break;
                 }
             }
-            if (i < (int)sizeof(buffer) - 1) buffer[i++] = c;
+            buffer_anexar(c);
         }
-        buffer[i] = '\0';
-        return criar_token(TOK_STRING, buffer);
+        return criar_token(TOK_STRING, buffer_texto());
     }
 
     if (c == '/') {
@@ -765,16 +869,15 @@ static Token proximo_token() {
             return criar_token(TOK_DEFOR, NULL);
         }
         if (!esperando_operando) return criar_token(TOK_DIV, NULL);
-        int i = 0;
+        buffer_limpar();
         while ((c = proximo_char()) != '\0' && c != '/') {
             if (c == '\\' && codigo_fonte[posicao] != '\0') {
-                buffer[i++] = c;
+                buffer_anexar(c);
                 c = proximo_char();
             }
-            buffer[i++] = c;
+            buffer_anexar(c);
         }
-        buffer[i] = '\0';
-        return criar_token(TOK_REGEX, buffer);
+        return criar_token(TOK_REGEX, buffer_texto());
     }
 
     switch (c) {
@@ -2311,8 +2414,56 @@ static NoAST* parse_ternario() {
     return no;
 }
 
+static NoAST* criar_no_atribuicao_de(NoAST* esq, NoAST* dir) {
+    if (esq->tipo == AST_VAR) {
+        NoAST* no = criar_no_atribuicao(esq->dados.variavel, dir);
+        no->linha = esq->linha;
+        no->coluna = esq->coluna;
+        free(esq->dados.variavel);
+        free(esq);
+        return no;
+    }
+    if (esq->tipo == AST_INDEX) {
+        NoAST* no = criar_no_atribuicao_indice(esq->dados.index.alvo,
+                                                esq->dados.index.indice, dir);
+        free(esq);
+        return no;
+    }
+    if (esq->tipo == AST_HASH) {
+        NoAST* no = criar_no_atribuicao_hash(esq->dados.hash.alvo,
+                                              esq->dados.hash.chave, dir);
+        free(esq);
+        return no;
+    }
+    erro_local(token_atual.linha, token_atual.coluna,
+               "alvo de atribuição inválido");
+    return esq;
+}
+
+static NoAST* parse_atribuicao_ou_ternario() {
+    NoAST* esq = parse_ternario();
+    if (token_atual.tipo != TOK_ASSIGN) return esq;
+    avancar();
+    NoAST* dir = parse_ternario();
+    return criar_no_atribuicao_de(esq, dir);
+}
+
+static NoAST* parse_logico_palavra() {
+    NoAST* no = parse_atribuicao_ou_ternario();
+    while (token_atual.tipo == TOK_AND_WORD || token_atual.tipo == TOK_OR_WORD) {
+        int linha_op = token_atual.linha;
+        int coluna_op = token_atual.coluna;
+        TokenType op = token_atual.tipo;
+        avancar();
+        no = criar_no_logico(no, op, parse_atribuicao_ou_ternario());
+        no->linha = linha_op;
+        no->coluna = coluna_op;
+    }
+    return no;
+}
+
 static NoAST* parse_expressao() {
-    return parse_ternario();
+    return parse_logico_palavra();
 }
 
 static NoAST* parse_comando();
@@ -2579,6 +2730,10 @@ static NoAST* parse_comando() {
         return parse_foreach_restante();
     }
 
+    if (token_atual.tipo == TOK_LBRACE) {
+        return parse_bloco();
+    }
+
     if (token_atual.tipo == TOK_LAST) {
         int linha_op = token_atual.linha;
         int coluna_op = token_atual.coluna;
@@ -2680,6 +2835,7 @@ static NoAST* parse_comando() {
 
 static SV* avaliar(NoAST* no);
 static SV* executar(NoAST* no);
+static SV* executar_atribuicao(NoAST* no);
 
 static void marcar_ctx(NoAST* no) {
     if (!no) return;
@@ -2852,10 +3008,12 @@ static SV* interpolar_string(const char* texto) {
                     idx_txt[ni] = '\0';
                     long indice;
                     if (idx_txt[0] == '$') {
-                        SV* iv = var_buscar(idx_txt);
+                        SV* iv_bruto = var_buscar(idx_txt);
+                        SV* iv = sv_copiar(iv_bruto);
                         sv_2iv(iv);
                         indice = iv->u.iv;
                         sv_dec(iv);
+                        sv_dec(iv_bruto);
                     } else {
                         indice = atol(idx_txt);
                     }
@@ -2945,6 +3103,31 @@ static void sv_set(SV* dest, SV* src) {
         dest->flags = SV_POK;
         dest->u.pv = sv_str(src);
     }
+}
+
+static SV* sv_copiar(SV* src) {
+    if (!src) return sv_new_undef();
+    if (src->flags & SV_AVOK) {
+        AV* av = av_new();
+        for (int i = 0; i < src->u.av->qtd; i++) {
+            SV* item = sv_copiar(src->u.av->elementos[i]);
+            av_push(av, item);
+            sv_dec(item);
+        }
+        return sv_new_av(av);
+    }
+    if (src->flags & SV_HVOK) {
+        HV* hv = hv_new();
+        for (int i = 0; i < src->u.hv->qtd; i++) {
+            SV* item = sv_copiar(src->u.hv->itens[i].valor);
+            hv_store(hv, src->u.hv->itens[i].chave, item);
+            sv_dec(item);
+        }
+        return sv_new_hv(hv);
+    }
+    SV* copia = sv_new_undef();
+    sv_set(copia, src);
+    return copia;
 }
 
 static void var_guardar(char* nome, SV* valor) {
@@ -3069,16 +3252,20 @@ static SV* avaliar_range(NoAST* no) {
     ctx_linha = linha_op;
     ctx_coluna = coluna_op;
     ctx_operador = "..";
-    sv_2nv(esq);
-    sv_2nv(dir);
+    SV* esq_num = sv_copiar(esq);
+    SV* dir_num = sv_copiar(dir);
+    sv_2nv(esq_num);
+    sv_2nv(dir_num);
 
     AV* av = av_new();
-    for (double v = esq->u.nv; v <= dir->u.nv + 1e-9; v += 1.0) {
+    for (double v = esq_num->u.nv; v <= dir_num->u.nv + 1e-9; v += 1.0) {
         SV* item = sv_new_nv(v);
         av_push(av, item);
         sv_dec(item);
     }
 
+    sv_dec(esq_num);
+    sv_dec(dir_num);
     sv_dec(esq);
     sv_dec(dir);
     return sv_new_av(av);
@@ -3415,9 +3602,20 @@ static int executar_trabalho_filtro(NoAST* bloco, int imprimir,
     return 0;
 }
 
+static int nome_perigoso_para_paralelo(const char* nome) {
+    if (!nome) return 0;
+    if (nome[0] == '$' && nome[1] >= '1' && nome[1] <= '9' && nome[2] == '\0') return 1;
+    if (strcmp(nome, "$a") == 0 || strcmp(nome, "$b") == 0) return 1;
+    if (strcmp(nome, "@ARGV") == 0) return 1;
+    return 0;
+}
+
 static int contem_no_tipo(NoAST* no, TipoAST b1, TipoAST b2, TipoAST b3) {
     if (!no) return 0;
     if (no->tipo == b1 || no->tipo == b2 || no->tipo == b3) return 1;
+    if (no->tipo == AST_VAR && nome_perigoso_para_paralelo(no->dados.variavel)) return 1;
+    if ((no->tipo == AST_MY || no->tipo == AST_ATRIBUICAO) &&
+        nome_perigoso_para_paralelo(no->dados.atribuicao.nome)) return 1;
     switch (no->tipo) {
         case AST_LISTA:
             for (int i = 0; i < no->dados.lista.qtd; i++)
@@ -3684,10 +3882,12 @@ static SV* avaliar_split(NoAST* no) {
     const char* texto = texto_de_sv(texto_sv, &copia_texto);
     long limite = 0;
     if (no->dados.split.limite) {
-        SV* limite_sv = avaliar(no->dados.split.limite);
+        SV* limite_bruto = avaliar(no->dados.split.limite);
+        SV* limite_sv = sv_copiar(limite_bruto);
         sv_2iv(limite_sv);
         limite = limite_sv->u.iv;
         sv_dec(limite_sv);
+        sv_dec(limite_bruto);
     }
 
     AV* av = av_new();
@@ -3892,10 +4092,12 @@ static void substr_intervalo(const char* texto, long desloc, NoAST* tamanho_no,
 
     long fim = n;
     if (tamanho_no) {
-        SV* tam_sv = avaliar(tamanho_no);
+        SV* tam_bruto = avaliar(tamanho_no);
+        SV* tam_sv = sv_copiar(tam_bruto);
         sv_2iv(tam_sv);
         long tam = tam_sv->u.iv;
         sv_dec(tam_sv);
+        sv_dec(tam_bruto);
         if (tam >= 0) {
             fim = ini + tam;
         } else {
@@ -3922,10 +4124,12 @@ static SV* avaliar_substr(NoAST* no) {
         char* atual = sv_str(valor);
         size_t ini, fim;
         substr_intervalo(atual, 0, NULL, &ini, &fim);
-        SV* desloc_sv = avaliar(no->dados.substr.desloc);
+        SV* desloc_bruto = avaliar(no->dados.substr.desloc);
+        SV* desloc_sv = sv_copiar(desloc_bruto);
         sv_2iv(desloc_sv);
         long desloc = desloc_sv->u.iv;
         sv_dec(desloc_sv);
+        sv_dec(desloc_bruto);
         substr_intervalo(atual, desloc, no->dados.substr.tamanho, &ini, &fim);
         SV* repl_sv = avaliar(no->dados.substr.substituicao);
         char* repl = sv_str(repl_sv);
@@ -3958,10 +4162,12 @@ static SV* avaliar_substr(NoAST* no) {
 
     SV* texto_sv = avaliar(no->dados.substr.texto);
     char* texto = sv_str(texto_sv);
-    SV* desloc_sv = avaliar(no->dados.substr.desloc);
+    SV* desloc_bruto = avaliar(no->dados.substr.desloc);
+    SV* desloc_sv = sv_copiar(desloc_bruto);
     sv_2iv(desloc_sv);
     long desloc = desloc_sv->u.iv;
     sv_dec(desloc_sv);
+    sv_dec(desloc_bruto);
     size_t ini, fim;
     substr_intervalo(texto, desloc, no->dados.substr.tamanho, &ini, &fim);
     char* resultado_txt = malloc(fim - ini + 1);
@@ -3983,10 +4189,12 @@ static SV* avaliar_index_op(NoAST* no) {
     long m = (long)strlen(trecho);
     long posicao = no->dados.index_op.ultimo ? n : 0;
     if (no->dados.index_op.posicao) {
-        SV* pos_sv = avaliar(no->dados.index_op.posicao);
+        SV* pos_bruto = avaliar(no->dados.index_op.posicao);
+        SV* pos_sv = sv_copiar(pos_bruto);
         sv_2iv(pos_sv);
         posicao = pos_sv->u.iv;
         sv_dec(pos_sv);
+        sv_dec(pos_bruto);
     }
 
     long resultado = -1;
@@ -4037,8 +4245,7 @@ static SV* avaliar_push_unshift(NoAST* no, int eh_unshift) {
     } else {
         int qtd_vals = vals ? vals->qtd : 1;
         AV* av = arr_sv->u.av;
-        av->elementos = realloc(av->elementos,
-                                 (av->qtd + qtd_vals) * sizeof(SV*));
+        av_reservar(av, av->qtd + qtd_vals);
         memmove(av->elementos + qtd_vals, av->elementos,
                 av->qtd * sizeof(SV*));
         for (int i = 0; i < qtd_vals; i++) {
@@ -4152,7 +4359,8 @@ static SV* avaliar_logico(NoAST* no) {
     SV* esq = avaliar(no->dados.logico.esq);
     int verdade = sv_truth(esq);
 
-    if ((op == TOK_AND && !verdade) || (op == TOK_OR && verdade)) return esq;
+    if (((op == TOK_AND || op == TOK_AND_WORD) && !verdade) ||
+        ((op == TOK_OR || op == TOK_OR_WORD) && verdade)) return esq;
 
     sv_dec(esq);
     return avaliar(no->dados.logico.dir);
@@ -4226,13 +4434,17 @@ static SV* avaliar_op_bin(NoAST* no) {
     }
 
     if (op == TOK_MOD) {
-        sv_2iv(esq);
-        sv_2iv(dir);
-        if (dir->u.iv == 0) {
+        SV* esq_num = sv_copiar(esq);
+        SV* dir_num = sv_copiar(dir);
+        sv_2iv(esq_num);
+        sv_2iv(dir_num);
+        if (dir_num->u.iv == 0) {
             erro_local(ctx_linha, ctx_coluna, "divisão por zero");
             exit(EXIT_FAILURE);
         }
-        resultado = sv_new_iv(esq->u.iv % dir->u.iv);
+        resultado = sv_new_iv(esq_num->u.iv % dir_num->u.iv);
+        sv_dec(esq_num);
+        sv_dec(dir_num);
         sv_dec(esq);
         sv_dec(dir);
         return resultado;
@@ -4262,10 +4474,12 @@ static SV* avaliar_op_bin(NoAST* no) {
         return sv_new_iv(resultado_iv);
     }
 
-    sv_2nv(esq);
-    sv_2nv(dir);
-    double a = esq->u.nv;
-    double b = dir->u.nv;
+    SV* esq_num = sv_copiar(esq);
+    SV* dir_num = sv_copiar(dir);
+    sv_2nv(esq_num);
+    sv_2nv(dir_num);
+    double a = esq_num->u.nv;
+    double b = dir_num->u.nv;
 
     switch (op) {
         case TOK_PLUS: resultado = sv_new_nv(a + b); break;
@@ -4289,6 +4503,8 @@ static SV* avaliar_op_bin(NoAST* no) {
             erro_local(ctx_linha, ctx_coluna, "operador desconhecido");
             exit(EXIT_FAILURE);
     }
+    sv_dec(esq_num);
+    sv_dec(dir_num);
     sv_dec(esq);
     sv_dec(dir);
     return resultado;
@@ -4526,9 +4742,11 @@ static SV* avaliar_match(NoAST* no) {
 
 static SV* avaliar_index(NoAST* no) {
     SV* alvo = avaliar(no->dados.index.alvo);
-    SV* indice = avaliar(no->dados.index.indice);
+    SV* indice_bruto = avaliar(no->dados.index.indice);
+    SV* indice = sv_copiar(indice_bruto);
     sv_2iv(indice);
     long i = indice->u.iv;
+    sv_dec(indice_bruto);
 
     if (alvo->flags & SV_AVOK) {
         if (i < 0 || i >= alvo->u.av->qtd) {
@@ -4603,6 +4821,13 @@ static SV* chamar_sub(char* nome, NoAST** args, int qtd) {
     }
 
     int base = qtd_escopos;
+    Escopo* salvos = NULL;
+    int qtd_salvos = base > 1 ? base - 1 : 0;
+    if (qtd_salvos > 0) {
+        salvos = malloc(qtd_salvos * sizeof(Escopo));
+        memcpy(salvos, &escopos[1], qtd_salvos * sizeof(Escopo));
+    }
+    qtd_escopos = 1;
     escopo_empilhar();
     SV* argsv = sv_new_av(argumentos);
     var_guardar_local("@_", argsv);
@@ -4624,7 +4849,12 @@ static SV* chamar_sub(char* nome, NoAST** args, int qtd) {
         ctx->valor = NULL;
     }
 
-    while (qtd_escopos > base) escopo_desempilhar();
+    while (qtd_escopos > 1) escopo_desempilhar();
+    qtd_escopos = base;
+    if (salvos) {
+        memcpy(&escopos[1], salvos, qtd_salvos * sizeof(Escopo));
+        free(salvos);
+    }
     free(ctx);
     qtd_retorno--;
 
@@ -4669,6 +4899,7 @@ static SV* avaliar(NoAST* no) {
         case AST_LISTA: return avaliar_lista(no);
         case AST_OP_BIN: return avaliar_op_bin(no);
         case AST_DEFOR: return avaliar_defor(no);
+        case AST_ATRIBUICAO: return executar_atribuicao(no);
         case AST_OP_LOGICO: return avaliar_logico(no);
         case AST_TERNARIO: return avaliar_ternario(no);
         case AST_RANGE: return avaliar_range(no);
@@ -4854,24 +5085,34 @@ static SV* executar_my(NoAST* no) {
     SV* guardar = valor;
 
     if (nome[0] == '@') {
-        if (!(valor->flags & SV_AVOK)) {
+        if (valor->flags & SV_AVOK) {
+            guardar = sv_copiar(valor);
+        } else {
             AV* av = av_new();
-            av_push(av, valor);
+            SV* item = sv_copiar(valor);
+            av_push(av, item);
+            sv_dec(item);
             guardar = sv_new_av(av);
         }
     } else if (nome[0] == '%') {
-        if (!(valor->flags & SV_HVOK)) {
+        if (valor->flags & SV_HVOK) {
+            guardar = sv_copiar(valor);
+        } else {
             HV* hv = hv_new();
             if (valor->flags & SV_AVOK) {
                 AV* av = valor->u.av;
                 for (int i = 0; i + 1 < av->qtd; i += 2) {
                     char* chave = sv_str(av->elementos[i]);
-                    hv_store(hv, chave, av->elementos[i + 1]);
+                    SV* item = sv_copiar(av->elementos[i + 1]);
+                    hv_store(hv, chave, item);
+                    sv_dec(item);
                     free(chave);
                 }
             }
             guardar = sv_new_hv(hv);
         }
+    } else {
+        guardar = sv_copiar(valor);
     }
 
     var_guardar_local(nome, guardar);
@@ -4886,7 +5127,9 @@ static SV* executar_state(NoAST* no) {
     SV* persistente = estado_buscar(id);
 
     if (!persistente) {
-        persistente = avaliar(no->dados.state.valor);
+        SV* inicial = avaliar(no->dados.state.valor);
+        persistente = sv_copiar(inicial);
+        sv_dec(inicial);
         estado_registrar(id, persistente);
     }
 
@@ -4901,19 +5144,25 @@ static SV* executar_atribuicao(NoAST* no) {
 
     if (nome) {
         marcar_ctx(no);
-        var_guardar(nome, valor);
+        SV* copia = sv_copiar(valor);
+        var_guardar(nome, copia);
+        sv_dec(copia);
     } else if (no->dados.atribuicao.indice) {
         SV* alvo = avaliar(no->dados.atribuicao.alvo);
-        SV* indice = avaliar(no->dados.atribuicao.indice);
+        SV* indice_bruto = avaliar(no->dados.atribuicao.indice);
+        SV* indice = sv_copiar(indice_bruto);
         sv_2iv(indice);
         long i = indice->u.iv;
+        sv_dec(indice);
+        sv_dec(indice_bruto);
         if (!(alvo->flags & SV_AVOK) || i < 0 || i >= alvo->u.av->qtd) {
             erro_local(ctx_linha, ctx_coluna, "índice fora do array");
             exit(EXIT_FAILURE);
         }
+        SV* copia = sv_copiar(valor);
         sv_dec(alvo->u.av->elementos[i]);
-        alvo->u.av->elementos[i] = sv_inc(valor);
-        sv_dec(indice);
+        alvo->u.av->elementos[i] = sv_inc(copia);
+        sv_dec(copia);
         sv_dec(alvo);
     } else if (no->dados.atribuicao.chave) {
         SV* alvo = avaliar(no->dados.atribuicao.alvo);
@@ -4923,7 +5172,9 @@ static SV* executar_atribuicao(NoAST* no) {
             erro_local(ctx_linha, ctx_coluna, "alvo não é um hash");
             exit(EXIT_FAILURE);
         }
-        hv_store(alvo->u.hv, texto, valor);
+        SV* copia = sv_copiar(valor);
+        hv_store(alvo->u.hv, texto, copia);
+        sv_dec(copia);
         free(texto);
         sv_dec(chave);
         sv_dec(alvo);
@@ -5275,6 +5526,7 @@ int main(int argc, char** argv) {
     free(subs);
     free(pilha_retorno);
     free(pilha_loop);
+    free(buffer_lex.dados);
     return EXIT_SUCCESS;
 }
 

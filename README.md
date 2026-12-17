@@ -49,8 +49,8 @@ PGO não é usado por padrão; se for adotado no futuro, continuará opcional e 
 
 Tarball de release:
 
-    tar xzf minidrom-0.1.0.tar.gz
-    cd minidrom-0.1.0
+    tar xzf minidrom-0.2.0.tar.gz
+    cd minidrom-0.2.0
     make
     make test
     sudo make install
@@ -75,7 +75,7 @@ Tarball de release:
 
 - **-j** _N_
 
-    Executa os modos **-n**/**-p** com _N_ trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. Se o programa usa `state`, leitura interna com `<>` ou `exit`, o minidrom recua automaticamente para execução sequencial para preservar a semântica
+    Executa os modos **-n**/**-p** com _N_ trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. O modo paralelo só é usado para programas independentes por linha/chunk: se o programa usa `state`, leitura interna com `<>`, `exit`, capturas `$1`…`$9`, `$a`/`$b` ou `@ARGV`, o minidrom recua automaticamente para execução sequencial para preservar a semântica
 
 - **-h**, **--help**
 
@@ -97,7 +97,7 @@ Avisos também incluem linha e coluna, por exemplo quando uma string não numér
 
 # CONTEXTO
 
-O minidrom simplifica os contextos do Perl. Em contexto void (statement), o resultado é descartado. Em contexto de lista — lado direito de `@array`/`%hash`, argumentos, `foreach`, `grep`, `map`, `split` e afins — valores são tratados como listas. Em contexto escalar, porém, o valor é mantido como está: atribuir um array a um escalar guarda o array (que é stringificado como os elementos separados por espaço), e não o número de elementos como no Perl; para contar elementos, use `$#array + 1`. Da mesma forma, atribuir uma lista literal a um escalar guarda a lista, não apenas o último elemento. Operadores impõem contexto numérico ou de string aos operandos, com coerção; usar `undef` em contexto numérico ou de string gera aviso com linha/coluna, mas usar em contexto booleano ou com `defined`/`//` não gera aviso por esse uso.
+O minidrom simplifica os contextos do Perl. Em contexto void (statement), o resultado é descartado. Em contexto de lista — lado direito de `@array`/`%hash`, argumentos, `foreach`, `grep`, `map`, `split` e afins — valores são tratados como listas. Em contexto escalar, porém, o valor é mantido como está: atribuir um array a um escalar guarda o array (que é stringificado como os elementos separados por espaço), e não o número de elementos como no Perl; para contar elementos, use `$#array + 1`. Da mesma forma, atribuir uma lista literal a um escalar guarda a lista, não apenas o último elemento. Operadores impõem contexto numérico ou de string aos operandos, com coerção; usar `undef` em contexto numérico ou de string gera aviso com linha/coluna, mas usar em contexto booleano ou com `defined`/`//` não gera aviso por esse uso. Leituras numéricas comuns não destroem a representação em string do original (por exemplo, `"001" + 1` não muda a variável), e atribuições copiam arrays/hashes em vez de compartilhá-los. O escopo segue uma aproximação léxica em tempo de execução: uma subrotina enxerga o escopo de arquivo e seus próprios locais, mas não os locais da chamadora; blocos soltos criam escopo. A precedência segue o Perl nos pontos relevantes: `&&`/`||` ligam mais forte que a atribuição, enquanto `and`/`or` ligam mais fraco (por exemplo, `$x = 1 and 0` atribui `1` a `$x`).
 
 # FEATURES
 
