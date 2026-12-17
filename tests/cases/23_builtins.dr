@@ -1,0 +1,20 @@
+my $s = "Ana";
+say(length $s);
+say(lc "ANA");
+say(uc $s);
+
+my $linha = "texto\n";
+say(chomp $linha);
+say($linha);
+
+my %h = (Ana => 25, vazia => "");
+say(exists $h{"Ana"});
+say(exists $h{"Bruno"});
+say(exists $h{"vazia"});
+
+$_ = "ana";
+say(length);
+say(uc);
+$_ = "x\n";
+say(chomp);
+say($_);

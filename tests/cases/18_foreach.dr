@@ -1,0 +1,17 @@
+my @a = (10, 20, 30);
+
+foreach my $x (@a) {
+    say($x);
+}
+
+foreach (@a) {
+    say($_);
+}
+
+foreach my $n (1, 2, 3) {
+    say($n + 1);
+}
+
+for my $y (@a) {
+    say($y);
+}

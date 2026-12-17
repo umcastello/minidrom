@@ -1,0 +1,12 @@
+my @nums = (3, 1, 2);
+my @s = sort { $a <=> $b } @nums;
+say(join(",", @s));
+
+my @w = sort { $a cmp $b } ("banana", "ana", "carla");
+say(join(",", @w));
+
+my @d = sort { $b <=> $a } @nums;
+say(join(",", @d));
+
+say(1 <=> 2);
+say("b" cmp "a");

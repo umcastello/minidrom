@@ -1,0 +1,3 @@
+Aviso na linha 2, coluna 15: valor undef usado como string
+Aviso na linha 3, coluna 8: valor undef usado em operação numérica '+'
+Aviso na linha 4, coluna 12: valor undef usado em length

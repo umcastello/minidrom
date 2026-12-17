@@ -1,0 +1,84 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+print "=== 1. COMPARAÇÕES DE STRING ===\n\n";
+
+my $a = "banana";
+my $b = "maçã";
+my $c = "banana";
+
+# eq - igualdade
+print "eq: '$a' eq '$b' -> " . (($a eq $b) ? "VERDADEIRO" : "FALSO") . "\n";
+print "eq: '$a' eq '$c' -> " . (($a eq $c) ? "VERDADEIRO" : "FALSO") . "\n";
+
+# ne - diferença
+print "ne: '$a' ne '$b' -> " . (($a ne $b) ? "VERDADEIRO" : "FALSO") . "\n";
+print "ne: '$a' ne '$c' -> " . (($a ne $c) ? "VERDADEIRO" : "FALSO") . "\n";
+
+# lt - menor que (ordem alfabética)
+print "lt: '$a' lt '$b' -> " . (($a lt $b) ? "VERDADEIRO" : "FALSO") . "\n";
+
+# le - menor ou igual
+print "le: '$a' le '$b' -> " . (($a le $b) ? "VERDADEIRO" : "FALSO") . "\n";
+print "le: '$a' le '$c' -> " . (($a le $c) ? "VERDADEIRO" : "FALSO") . "\n";
+
+# gt - maior que
+print "gt: '$a' gt '$b' -> " . (($a gt $b) ? "VERDADEIRO" : "FALSO") . "\n";
+
+# ge - maior ou igual
+print "ge: '$b' ge '$a' -> " . (($b ge $a) ? "VERDADEIRO" : "FALSO") . "\n";
+print "ge: '$a' ge '$c' -> " . (($a ge $c) ? "VERDADEIRO" : "FALSO") . "\n";
+
+print "\n=== 2. OPERADOR defined ===\n\n";
+
+my $definida = "tem valor";
+my $vazia = "";
+my $indefinida;          # não inicializada (undef)
+my $nula = undef;
+
+print "defined(\$definida)   -> " . (defined($definida)   ? "DEFINIDA" : "UNDEF") . "\n";
+print "defined(\$vazia)      -> " . (defined($vazia)      ? "DEFINIDA" : "UNDEF") . "\n";
+print "defined(\$indefinida) -> " . (defined($indefinida) ? "DEFINIDA" : "UNDEF") . "\n";
+print "defined(\$nula)       -> " . (defined($nula)       ? "DEFINIDA" : "UNDEF") . "\n";
+
+# Exemplo prático: valor padrão com defined-or
+my $nome = $indefinida // "Anônimo";
+print "Valor padrão (//): $nome\n";
+
+print "\n=== 3. LAÇO for (estilo C) ===\n\n";
+
+for (my $i = 1; $i <= 5; $i++) {
+    print "for clássico: i = $i\n";
+}
+
+print "\n=== 4. LAÇO for (estilo Perl/foreach) ===\n\n";
+
+my @frutas = ("maçã", "banana", "uva", "laranja");
+
+for my $fruta (@frutas) {
+    print "for-perl: fruta = $fruta\n";
+}
+
+print "\n=== 5. LAÇO foreach ===\n\n";
+
+foreach my $fruta (@frutas) {
+    print "foreach: fruta = $fruta\n";
+}
+
+# foreach com índice via range
+foreach my $idx (0 .. $#frutas) {
+    print "índice $idx -> $frutas[$idx]\n";
+}
+
+# foreach sobre hash
+my %idades = (Ana => 25, Bruno => 30, Carla => 22);
+foreach my $pessoa (sort keys %idades) {
+    print "$pessoa tem $idades{$pessoa} anos\n";
+}
+
+# foreach com variável implícita $_
+print "\nUsando \$_ (variável implícita):\n";
+foreach (@frutas) {
+    print "  $_\n";
+}

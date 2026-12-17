@@ -1,0 +1,7 @@
+my $x = 5;
+if ($x > 3) {
+    say("maior");
+}
+unless ($x < 0) {
+    say("ok");
+}

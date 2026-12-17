@@ -1,0 +1,9 @@
+# estrutura condicional
+#
+my $idade = 20;
+
+if($idade >= 18) {
+    say("Maior de idade");
+} else {
+    say("Menor de de idade");
+}    

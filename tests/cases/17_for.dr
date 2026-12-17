@@ -1,0 +1,14 @@
+my $soma = 0;
+for (my $i = 1; $i <= 4; $i++) {
+    $soma = $soma + $i;
+}
+say($soma);
+
+for (my $j = 0; $j < 3; $j++) {
+    say($j);
+}
+
+my $k = 0;
+for (; $k < 2; $k++) {
+    say("k=" . $k);
+}

@@ -1,0 +1,17 @@
+my %idades = (Bruno => 30, Ana => 25, Carla => 22);
+
+my @ks = keys %idades;
+say($ks[0]);
+
+my @vs = values %idades;
+say($vs[1]);
+
+my @s = sort keys %idades;
+say($s[0] . "," . $s[2]);
+
+foreach my $pessoa (sort keys %idades) {
+    say("$pessoa:$idades{$pessoa}");
+}
+
+my @n = sort (10, 2, 1);
+say($n[0] . "," . $n[1] . "," . $n[2]);

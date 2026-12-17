@@ -1,0 +1,9 @@
+my $x;
+say("valor: " . $x);
+say($x + 1);
+say(length $x);
+if ($x) {
+    say("sim");
+}
+say(defined $x);
+say($x // "padrao");

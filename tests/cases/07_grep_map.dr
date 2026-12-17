@@ -1,0 +1,6 @@
+my @a = (1, 2, 3, 4);
+my @pares = grep { $_ % 2 == 0 } @a;
+say($pares[0] . "," . $pares[1]);
+
+my @dobro = map { $_ * 2 } @a;
+say($dobro[3]);

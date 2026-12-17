@@ -1,0 +1,9 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+# Exemplo 1: Verificar se um número é par ou ímpar
+my $numero = 7;
+my $resultado = ($numero % 2 == 0) ? "par" : "ímpar";
+print "O número $numero é $resultado.\n";
+

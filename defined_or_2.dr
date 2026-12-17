@@ -1,0 +1,17 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+# Cenário 1: O aluno tirou ZERO na prova (é uma nota real)
+my $nota_aluno1 = 0;
+
+# Cenário 2: A nota ainda não foi lançada (indefinida / undef)
+my $nota_aluno2 = undef;
+
+# Usando // (defined-or):
+# Só usa o texto "Sem nota" se a variável for undef.
+my $resultado1 = $nota_aluno1 // "Sem nota";
+my $resultado2 = $nota_aluno2 // "Sem nota";
+
+print "Aluno 1: $resultado1\n"; # Imprime: 0 (preservou o zero!)
+print "Aluno 2: $resultado2\n"; # Imprime: Sem nota (substituiu o undef)

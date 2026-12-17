@@ -1,0 +1,7 @@
+sub soma {
+    my $a = $_[0];
+    my $b = $_[1];
+    return $a + $b;
+}
+
+say(soma(2, 3));

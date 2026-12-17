@@ -1,0 +1,30 @@
+my @a = (3, 1, 2);
+push @a, 4, 5;
+say($a[4]);
+say(pop @a);
+say(shift @a);
+unshift @a, 9;
+say($a[0]);
+say(join "-", @a);
+
+my @r = reverse @a;
+say($r[0]);
+
+my $rev = reverse "abc";
+say($rev);
+
+my @parts = split /,/, "a,b,c";
+say($parts[1]);
+
+my @words = split /\s+/, "um dois tres";
+say($words[2]);
+
+say(substr("abcdef", 2, 3));
+say(substr("abcdef", -2));
+say(index("banana", "na"));
+say(rindex("banana", "na"));
+
+my $s = "hello";
+my $old = substr($s, 1, 3, "ipp");
+say($s);
+say($old);

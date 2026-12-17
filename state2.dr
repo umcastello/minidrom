@@ -1,0 +1,14 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+sub contar_visitas {
+    state $contador = 0; # Inicializada apenas na PRIMEIRA vez que a função roda
+    $contador++;         # Soma 1 a cada chamada
+    print "Esta função já foi chamada $contador vez(es).\n";
+}
+
+# Chamando a função 3 vezes
+contar_visitas();
+contar_visitas();
+contar_visitas();

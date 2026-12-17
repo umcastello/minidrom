@@ -1,0 +1,6 @@
+my $nome = "Ana";
+say('Ola $nome');
+say("Ola $nome");
+say('it\'s');
+say('c:\\temp');
+say('a\nb');

@@ -1,0 +1,10 @@
+my $a = "ana";
+my $b = "bia";
+
+say($a eq "ana");
+say($a ne $b);
+say($a lt $b);
+say($b gt $a);
+say($a le "ana");
+say($b ge $b);
+say("10" lt "2");

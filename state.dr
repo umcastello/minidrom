@@ -1,0 +1,29 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+sub contador {
+    state $n = 0;
+    $n++;
+    return $n;
+}
+
+say(contador());
+say(contador());
+
+sub sem_inicializador {
+    state $x;
+    say($x // "vazio");
+    $x = "cheio";
+}
+
+sem_inicializador();
+sem_inicializador();
+
+my $i = 0;
+while ($i < 3) {
+    state $valor = 0;
+    $valor++;
+    say($valor);
+    $i++;
+}

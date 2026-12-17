@@ -1,0 +1,7 @@
+my $a = 15;
+my $b = 27;
+my $soma = $a + $b;
+say("Soma = " . $soma);
+
+my $mult = $a * $b;
+say("Multiplicacao = " . $mult);

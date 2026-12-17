@@ -1,0 +1,9 @@
+my $x;
+my $y = 0;
+my $z = "";
+
+say(defined $x);
+say(defined($y));
+say(defined $z);
+say(!defined $x);
+say(defined $y && $y == 0);

@@ -1,0 +1,6 @@
+my %idades = (Ana => 25, Bruno => 30);
+say($idades{"Ana"});
+say($idades{"Bruno"});
+
+my @par = (um => 1, dois => 2);
+say($par[0] . "=" . $par[1]);

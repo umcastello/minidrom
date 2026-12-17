@@ -1,0 +1,7 @@
+*.o
+/minidrom
+/minidrom.c_BAK
+/*.pdf
+/minidrom-*.tar.gz
+/minidrom-*.tar.gz.sha256
+benchmark/data/

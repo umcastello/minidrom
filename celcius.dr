@@ -1,0 +1,14 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+# Variável com a temperatura em Celsius definida no código
+my $celsius = 33;
+
+# Cálculos de conversão
+my $fahrenheit = ($celsius * 9 / 5) + 32;
+my $kelvin     = $celsius + 273.15;
+
+# Mostra os resultados na tela
+print "$celsius C equivalem a $fahrenheit F\n";
+print "$celsius C equivalem a $kelvin K\n";

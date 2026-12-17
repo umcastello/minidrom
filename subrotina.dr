@@ -1,0 +1,12 @@
+# subrotina com argumentos
+
+
+sub somar{
+    my $x = $_[0];
+    my $y = $_[1];
+    return $x + $y;
+}
+
+my $resultado = somar(42,58);
+say("Resultado: " . $resultado);
+

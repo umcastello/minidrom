@@ -1,0 +1,2 @@
+my $soma = "abc" + 10;
+say("Soma: " . $soma);

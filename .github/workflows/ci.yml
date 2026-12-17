@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install documentation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpod-markdown-perl
+
+      - name: Build without warnings
+        run: make clean && make CFLAGS='-Wall -Wextra -Werror -g'
+
+      - name: Run tests
+        run: make test
+
+      - name: Optional native build
+        run: |
+          make clean
+          make OPT_NATIVE=1
+          make test
+
+      - name: Optional LTO build
+        run: |
+          make clean
+          make OPT_LTO=1
+          make test
+          make clean
+          make CFLAGS='-Wall -Wextra -Werror -O2 -g'
+
+      - name: Run tests with ASan/UBSan
+        run: |
+          gcc -Wall -Wextra -Werror -g -fsanitize=address,undefined -o /tmp/minidrom-asan minidrom.c
+          for f in tests/cases/*.dr; do /tmp/minidrom-asan "$f" >/dev/null; done
+
+      - name: Check generated documentation
+        run: |
+          make docs
+          git diff --exit-code -- README.md man/man1/minidrom.1
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install documentation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpod-markdown-perl
+
+      - name: Build source tarball and checksum
+        run: |
+          make dist
+          make checksum
+          sha256sum -c minidrom-*.tar.gz.sha256
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            minidrom-*.tar.gz
+            minidrom-*.tar.gz.sha256

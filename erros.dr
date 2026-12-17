@@ -1,0 +1,20 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+# 1. Erro de sintaxe: falta ponto e vírgula (;) no final da linha
+#my $nome = "Ana"
+my $nome = "Ana";
+
+# 2. Erro do 'strict': uso de variável sem 'my' ou declaração prévia
+#$idade = 25;
+my $idade = 25;
+
+# 3. Erro de 'warnings': variável declarada, mas sem valor definido (undef)
+#my $cidade;
+my $cidade = "Peruibe";
+print "Cidade: $cidade\n";
+
+# 4. Erro de 'warnings': operação matemática com texto não numérico
+my $soma = "abc" + 10;
+print "Soma: $soma\n";

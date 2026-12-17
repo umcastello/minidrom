@@ -1,0 +1,12 @@
+# unless
+
+my $temperatura = 18;
+my $esta_chovendo = 0; # 0 em Perl significa falso
+
+# Forma 1: Bloco tradicional (similar ao if, mas invertido)
+unless ($temperatura >= 25) {
+    print "Não está calor. Melhor levar um casaco.\n";
+} else {
+    print "Está calor! Pode sair de camiseta.\n";
+}
+

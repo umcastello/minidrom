@@ -1,0 +1,8 @@
+say(1 ? "sim" : "nao");
+say(0 ? "sim" : "nao");
+
+my $x = 1 ? 10 : 20;
+say($x);
+
+say(1 ? 0 ? "a" : "b" : "c");
+say(0 ? "a" : 1 ? "b" : "c");

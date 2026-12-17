@@ -1,0 +1,13 @@
+my @a = (1, 2, 3);
+my $s = @a;
+say($s);
+
+my $x = (1, 2, 3);
+say($x);
+
+my %h = (a => 1);
+my $t = %h;
+say("[" . $t . "]");
+
+my @ks = keys %h;
+say($ks[0]);

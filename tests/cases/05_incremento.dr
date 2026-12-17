@@ -1,0 +1,9 @@
+my $x = 5;
+say($x++);
+say($x);
+say(++$x);
+say($x);
+say($x--);
+say($x);
+say(--$x);
+say($x);

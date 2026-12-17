@@ -1,0 +1,18 @@
+#!/usr/bin/env minidrom
+use strict;
+use warnings;
+
+my $nome = undef;
+say($nome // "anonimo");
+
+my $zero = 0;
+say($zero // "nao zero");
+
+my $total = undef;
+say(($total // 2) + 3);
+
+sub avisar {
+    say("chamada");
+    return 9;
+}
+say($zero // avisar());

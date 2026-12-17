@@ -1,0 +1,403 @@
+=encoding UTF-8
+
+=head1 NAME
+
+minidrom - interpretador minimalista de um subconjunto de Perl
+
+=head1 SYNOPSIS
+
+B<minidrom> [I<opção>] [I<arquivo>]
+
+B<minidrom> B<-c> [I<arquivo>]
+
+B<minidrom> B<-e> I<código>
+
+B<minidrom> B<-h>|B<--help>
+
+B<minidrom> B<-v>|B<--version>
+
+=head1 DESCRIPTION
+
+B<minidrom> é um micro-interpretador, escrito em C, de um subconjunto moderno de Perl para scripts pequenos e pipelines de texto. Ele compila para um único binário pequeno, sem dependências além da biblioteca C e de regex POSIX, e foi pensado para ser leve, portátil, auditável e fácil de aprender.
+
+Projeto experimental/educacional, distribuído sob a GNU GPLv3. O objetivo é implementar recursos modernos de forma incremental e deixar de fora recursos antigos, ambíguos ou problemáticos (por exemplo, C<goto>). O minidrom não pretende substituir o Perl completo nem vencer C<sed>, C<awk> ou C<grep> em throughput geral: sua proposta é escrever filtros de texto legíveis e previsíveis sem carregar a linguagem inteira.
+
+Sem arquivo, o minidrom lê o código da entrada padrão. Quando a entrada padrão é um terminal interativo, ele exibe um banner com versão, data de build, compilador e plataforma. Em pipe ou redirecionamento, nenhum banner é exibido.
+
+A linha shebang é ignorada quando termina em C</perl>, C</minidrom>, C< perl> ou C< minidrom>, como em C<#!/usr/bin/env minidrom>. As diretivas C<use strict;> e C<use warnings;> são aceitas e ignoradas, pois já são o padrão do minidrom. Variáveis devem ser declaradas com C<my> ou C<state> antes do uso.
+
+=head1 INSTALL
+
+A partir do código-fonte:
+
+  make
+  make test
+  sudo make install
+
+Para instalar em outro prefixo (por exemplo, na sua pasta pessoal):
+
+  make install PREFIX="$HOME/.local"
+
+Para remover:
+
+  sudo make uninstall
+
+O build padrão com C<make> é portátil (apenas C<-O2 -g>, sem instruções específicas da CPU atual) e é o recomendado para distribuição. Otimizações específicas são opcionais e não fazem parte do build padrão:
+
+  make OPT_NATIVE=1   # usa -march=native; binário só para arquitetura/família de CPU parecida
+  make OPT_LTO=1      # usa -flto
+
+PGO não é usado por padrão; se for adotado no futuro, continuará opcional e documentado.
+
+Tarball de release:
+
+  tar xzf minidrom-0.1.0.tar.gz
+  cd minidrom-0.1.0
+  make
+  make test
+  sudo make install
+
+=head1 OPTIONS
+
+=over 4
+
+=item B<-c>
+
+Verifica a sintaxe do programa e sai, sem executá-lo. Pode ser combinado com C<-e>.
+
+=item B<-e> I<código>
+
+Executa código inline. Múltiplas opções C<-e> são concatenadas por linha. Não pode ser combinada com um arquivo.
+
+=item B<-n>
+
+Envolve o programa num loop implícito de leitura de linhas (arquivos de C<@ARGV> ou stdin), definindo C<$_> a cada iteração.
+
+=item B<-p>
+
+Como B<-n>, mas imprime C<$_> ao final de cada iteração.
+
+=item B<-j> I<N>
+
+Executa os modos B<-n>/B<-p> com I<N> trabalhadores em paralelo (via fork sobre arquivos ou chunks; padrão: 1, máximo: 64). A ordem da saída é preservada. Se o programa usa C<state>, leitura interna com C<< <> >> ou C<exit>, o minidrom recua automaticamente para execução sequencial para preservar a semântica
+
+=item B<-h>, B<--help>
+
+Mostra a ajuda e sai.
+
+=item B<-v>, B<--version>
+
+Mostra a versão e sai.
+
+=back
+
+=head1 ERROS
+
+Erros de sintaxe e de execução são escritos na saída de erro e incluem linha e coluna, por exemplo:
+
+  Erro na linha 3, coluna 5: variável '$nope' não declarada
+
+Avisos também incluem linha e coluna, por exemplo quando uma string não numérica é usada em operação aritmética:
+
+  Aviso na linha 5, coluna 18: argumento "abc" não é numérico em operação '+'
+
+=head1 CONTEXTO
+
+O minidrom simplifica os contextos do Perl. Em contexto void (statement), o resultado é descartado. Em contexto de lista — lado direito de C<@array>/C<%hash>, argumentos, C<foreach>, C<grep>, C<map>, C<split> e afins — valores são tratados como listas. Em contexto escalar, porém, o valor é mantido como está: atribuir um array a um escalar guarda o array (que é stringificado como os elementos separados por espaço), e não o número de elementos como no Perl; para contar elementos, use C<$#array + 1>. Da mesma forma, atribuir uma lista literal a um escalar guarda a lista, não apenas o último elemento. Operadores impõem contexto numérico ou de string aos operandos, com coerção; usar C<undef> em contexto numérico ou de string gera aviso com linha/coluna, mas usar em contexto booleano ou com C<defined>/C<//> não gera aviso por esse uso.
+
+=head1 FEATURES
+
+=over 4
+
+=item *
+
+Variáveis escalares, arrays e hashes (C<my $x>, C<my @a = (...)>, C<my %h = ("k", "v", ...)>), com ou sem inicializador
+
+=item *
+
+Fat comma C<=> como separador de lista; bareword à esquerda vira string
+
+=item *
+
+Builtins iniciais: C<keys %h>, C<values %h>, C<sort> padrão (strings) e C<sort> com bloco comparador (C<$a <=> $b>, C<$a cmp $b>), C<length>, C<exists>, C<chomp>, C<lc>, C<uc>, C<split>, C<join>, C<substr>, C<index>/C<rindex>, C<push>, C<pop>, C<shift>, C<unshift> e C<reverse>
+
+=item *
+
+Atribuição e acesso por índice/chave (C<$a[0]>, C<$h{"chave"}>)
+
+=item *
+
+Aritmética, comparação, concatenação (C<.>) e negação lógica (C<!>), com literais inteiros e decimais
+
+=item *
+
+Incremento e decremento escalar (C<$x++>, C<++$x>, C<$x-->, C<--$x>)
+
+=item *
+
+Aviso para string não numérica em operação aritmética
+
+=item *
+
+Operadores lógicos C<&&>, C<||>, C<and>, C<or> (com curto-circuito) e ternário C<?:>
+
+=item *
+
+Comparações de string C<eq>, C<ne>, C<lt>, C<le>, C<gt>, C<ge> e operador C<defined>
+
+=item *
+
+Valor C<undef> e operador C<//> (defined-or, com curto-circuito)
+
+=item *
+
+Operador range C<..> e último índice de array C<$#array>
+
+=item *
+
+Variável escalar persistente C<state $x = ...> (inicialização única por declaração)
+
+=item *
+
+Controle de fluxo: C<if> / C<elsif> / C<else> / C<unless> / C<while> / C<for> / C<foreach>, com C<last>/C<next> e formas postfix (C<... if>, C<... unless>, C<... while>, C<... for>)
+
+=item *
+
+Subrotinas com C<sub>, argumentos em C<@_> e C<return>
+
+=item *
+
+C<print> (sem quebra de linha)
+
+=item *
+
+C<say> (com quebra de linha)
+
+=item *
+
+Regex simples no estilo Perl: C<$alvo =~ /padrao/> e C<$alvo !~ /padrao/> (regex POSIX), com capturas C<$1>…C<$9> e substituição C<s///> (flags C<g> e C<i>); a forma antiga C</padrao/ =~ $alvo> segue aceita por compatibilidade
+
+=item *
+
+C<grep> e C<map>
+
+=item *
+
+Comentários com C<#>
+
+=item *
+
+Escapes em strings: C<\n>, C<\t>, C<\">, C<\\>, C<\$>
+
+=item *
+
+Strings literais com aspas simples C<'...'>, sem interpolação (só C<\'> e C<\\> escapam)
+
+=item *
+
+Interpolação de variáveis escalares em strings: C<"x = $x">; também C<$a[$i]> e C<$h{$k}>
+
+=item *
+
+Shebang C</perl>, C</minidrom> e C<#!/usr/bin/env perl> ignorados
+
+=item *
+
+C<use strict;> e C<use warnings;> aceitos e ignorados (já são o padrão); variáveis exigem declaração prévia
+
+=item *
+
+Mensagens de erro com linha e coluna
+
+=item *
+
+Ferramentas de shell: C<@ARGV>, C<exit> com código de saída, leitura de linhas com C<< <> >>/<STDIN> definindo C<$_> e modos de filtro C<-n>/C<-p>
+
+=back
+
+=head1 LIMITATIONS
+
+O minidrom implementa apenas um subconjunto deliberado de Perl. Entre as limitações atuais estão: sem referências, pacotes/módulos, orientação a objetos, Unicode ou ecossistema CPAN; regex POSIX simples; contexto escalar/lista simplificado; C<state> apenas para escalares; e nenhuma pretensão de superar C<grep>, C<awk> ou C<sed> em velocidade bruta.
+
+=head1 EXAMPLES
+
+Compilar:
+
+  make
+
+Testar:
+
+  make test
+
+Executar um programa:
+
+  ./minidrom arquivo.dr
+
+Executar código inline:
+
+  ./minidrom -e 'say "Ola";'
+
+Validar sintaxe de código inline:
+
+  ./minidrom -c -e 'say "Ola";'
+
+Ler da entrada padrão:
+
+  echo 'say "Ola";' | ./minidrom
+
+Exemplo de programa:
+
+  my $a = 15;
+  my $b = 27;
+  say("Soma = " . ($a + $b));
+
+Saída:
+
+  Soma = 42
+
+Declarações sem inicializador:
+
+  my $nome;
+  my @itens;
+  my %dados;
+  say($nome // "vazio");
+
+Saída:
+
+  vazio
+
+Interpolação e literais decimais:
+
+  my $celsius = 33;
+  my $kelvin = $celsius + 273.15;
+  say("$celsius C equivalem a $kelvin K");
+
+Saída:
+
+  33 C equivalem a 306.15 K
+
+Defined-or:
+
+  my $nome = undef;
+  say($nome // "anonimo");
+  say(0 // "nao zero");
+
+Saída:
+
+  anonimo
+  0
+
+Lógicos e ternário:
+
+  say(0 || "padrao");
+  say(1 ? "sim" : "nao");
+
+Saída:
+
+  padrao
+  sim
+
+Comparação de strings e defined:
+
+  my $nome;
+  say("ana" lt "bia");
+  say(defined $nome);
+
+Saída:
+
+  1
+  0
+
+Variável persistente:
+
+  sub contador {
+      state $n = 0;
+      $n++;
+      return $n;
+  }
+  say(contador());
+  say(contador());
+
+Saída:
+
+  1
+  2
+
+Loops:
+
+  for (my $i = 0; $i < 3; $i++) {
+      say($i);
+  }
+  foreach my $n (10, 20) {
+      say($n);
+  }
+
+Saída:
+
+  0
+  1
+  2
+  10
+  20
+
+Relatório ordenado:
+
+  my %idades = (Ana => 25, Bruno => 30, Carla => 22);
+  foreach my $pessoa (sort keys %idades) {
+      say("$pessoa: $idades{$pessoa}");
+  }
+
+Saída:
+
+  Ana: 25
+  Bruno: 30
+  Carla: 22
+
+Filtro de linhas (arquivos passados como argumentos ou stdin):
+
+  while (<>) {
+      chomp;
+      say("linha: $_");
+  }
+
+=head1 RECIPES
+
+Contar linhas de um arquivo:
+
+  minidrom -e 'my $n = 0; while (<>) { $n++; } say($n);' arquivo.txt
+
+Filtrar um log:
+
+  minidrom -e 'while (<>) { print($_) if ($_ =~ /ERROR/); }' app.log
+
+Extrair o terceiro campo de cada linha:
+
+  minidrom -e 'while (<>) { chomp; my @f = split /\s+/, $_; say($f[2]); }' arquivo.txt
+
+Somar uma coluna numérica:
+
+  minidrom -e 'my $s = 0; while (<>) { chomp; my @f = split /\s+/, $_; $s = $s + $f[4]; } say($s);' arquivo.txt
+
+Com os modos de filtro:
+
+  minidrom -n -e 'chomp; say($_);' < arquivo.txt
+  minidrom -p -e '$_ = uc($_);' < arquivo.txt
+
+Benchmarks reproduzíveis estão em C<benchmark/run_benchmarks.sh>; os resultados mais recentes ficam em C<benchmark/results.md>.
+
+=head1 BENCHMARKS
+
+Não prometemos que o minidrom seja mais rápido que C<grep>, C<awk>, C<sed> ou Perl 5 em throughput geral. As vantagens que afirmamos são apenas as medidas em C<benchmark/results.md> no ambiente registrado: startup baixo, binário pequeno, baixo uso de memória em tarefas simples e, para tarefas grandes paralelizáveis com C<-j>, ganho multicore comprovado nas tarefas medidas.
+
+=head1 AUTHOR
+
+Ulisses Manzo Castello
+
+=head1 LICENSE
+
+Este projeto é distribuído sob a licença GNU GPLv3.
+A GPLv3 garante que o código e os trabalhos derivados continuem livres sob a mesma licença quando distribuídos.
+
+Veja o arquivo LICENSE para o texto completo.
+
+=cut

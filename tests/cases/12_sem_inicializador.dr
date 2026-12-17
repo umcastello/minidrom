@@ -1,0 +1,11 @@
+my $x;
+say($x // "vazio");
+$x = 10;
+say($x);
+
+my @a;
+say("[" . @a . "]");
+
+my %h;
+$h{"nome"} = "Ana";
+say($h{"nome"});

@@ -1,0 +1,16 @@
+sub marca {
+    say("chamou");
+    return 1;
+}
+
+my $a = 0 && marca();
+my $b = 1 || marca();
+my $c = 1 && marca();
+my $d = 0 || marca();
+
+say($a);
+say($b);
+say($c);
+say($d);
+say(0 or "or");
+say(1 and 2);

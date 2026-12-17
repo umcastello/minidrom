@@ -1,0 +1,18 @@
+my $s = "abc123";
+say($s =~ /[0-9]+/);
+
+my $t = "foo123bar";
+if ($t =~ /([a-z]+)([0-9]+)/) {
+    say($1);
+    say($2);
+}
+
+my $u = "a1a2";
+$u =~ s/([a-z])([0-9])/$2$1/g;
+say($u);
+
+my $v = "Hello";
+$v =~ s/hello/world/i;
+say($v);
+
+say("xyz" !~ /q/);

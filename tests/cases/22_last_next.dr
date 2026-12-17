@@ -1,0 +1,40 @@
+for my $i (1 .. 5) {
+    if ($i == 3) {
+        next;
+    }
+    if ($i == 5) {
+        last;
+    }
+    say($i);
+}
+
+my $j = 0;
+while ($j < 5) {
+    $j++;
+    if ($j == 2) {
+        next;
+    }
+    if ($j == 4) {
+        last;
+    }
+    say($j);
+}
+
+for (my $k = 0; $k < 5; $k++) {
+    if ($k == 1) {
+        next;
+    }
+    if ($k == 4) {
+        last;
+    }
+    say($k);
+}
+
+foreach my $a (1 .. 3) {
+    foreach my $b (1 .. 3) {
+        if ($b == 2) {
+            last;
+        }
+        say("$a,$b");
+    }
+}
