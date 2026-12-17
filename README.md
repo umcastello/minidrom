@@ -2,7 +2,7 @@
 
 minidrom - Perl moderno, legível e previsível, em um único binário pequeno e sem dependências
 
-<p align="center"><img src="minidromedario2.jpeg" alt="Minidrom, um filhote de dromedário humanizado com óculos e boné, trabalhando com strings" width="260"></p>
+<p align="left"><img src="minidromedario2.jpeg" alt="Minidrom, um filhote de dromedário humanizado com óculos e boné, trabalhando com strings" width="260"></p>
 
 ![CI](https://github.com/umcastello/minidrom/actions/workflows/ci.yml/badge.svg) ![Release](https://img.shields.io/github/v/release/umcastello/minidrom) ![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
