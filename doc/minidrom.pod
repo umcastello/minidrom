@@ -515,7 +515,7 @@ Extrair o terceiro campo:
   awk '{ print $3 }' app.log
   minidrom -e 'while (<>) { chomp; my @f = split /\s+/, $_; say($f[2]); }' app.log
 
-Essas receitas são verificadas por C<tests/run_recipes.sh>. Benchmarks reproduzíveis estão em C<benchmark/run_benchmarks.sh>; os resultados mais recentes ficam em C<benchmark/results.md>.
+Essas receitas são verificadas por C<tests/run_recipes.sh>. Um tutorial copy/paste completo, do instalar ao primeiro script executável, está em C<TUTORIAL.md>. Benchmarks reproduzíveis estão em C<benchmark/run_benchmarks.sh>; os resultados mais recentes ficam em C<benchmark/results.md>.
 
 =head1 BENCHMARKS
 

@@ -51,7 +51,7 @@ dist: $(TARBALL)
 $(TARBALL): docs
 	rm -rf "$(DISTDIR)"
 	mkdir -p "$(DISTDIR)/doc" "$(DISTDIR)/man/man1" "$(DISTDIR)/tests" "$(DISTDIR)/benchmark"
-	cp minidrom.c minidrom.h Makefile LICENSE README.md CHANGELOG.md install.sh "$(DISTDIR)/"
+	cp minidrom.c minidrom.h Makefile LICENSE README.md CHANGELOG.md TUTORIAL.md install.sh "$(DISTDIR)/"
 	cp doc/minidrom.pod "$(DISTDIR)/doc/"
 	cp man/man1/minidrom.1 "$(DISTDIR)/man/man1/"
 	cp *.dr "$(DISTDIR)/" 2>/dev/null || true

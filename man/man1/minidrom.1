@@ -55,7 +55,7 @@
 .\" ========================================================================
 .\"
 .IX Title "minidrom 1"
-.TH minidrom 1 2026-12-17 "minidrom 0.2.2" Minidrom
+.TH minidrom 1 2026-12-18 "minidrom 0.2.2" Minidrom
 .\" For nroff, turn off justification.  Always turn off hyphenation; it makes
 .\" way too many mistakes in technical documents.
 .if n .ad l
@@ -526,7 +526,7 @@ Extrair o terceiro campo:
 \&  minidrom \-e \*(Aqwhile (<>) { chomp; my @f = split /\es+/, $_; say($f[2]); }\*(Aq app.log
 .Ve
 .PP
-Essas receitas são verificadas por \f(CW\*(C`tests/run_recipes.sh\*(C'\fR. Benchmarks reproduzíveis estão em \f(CW\*(C`benchmark/run_benchmarks.sh\*(C'\fR; os resultados mais recentes ficam em \f(CW\*(C`benchmark/results.md\*(C'\fR.
+Essas receitas são verificadas por \f(CW\*(C`tests/run_recipes.sh\*(C'\fR. Um tutorial copy/paste completo, do instalar ao primeiro script executável, está em \f(CW\*(C`TUTORIAL.md\*(C'\fR. Benchmarks reproduzíveis estão em \f(CW\*(C`benchmark/run_benchmarks.sh\*(C'\fR; os resultados mais recentes ficam em \f(CW\*(C`benchmark/results.md\*(C'\fR.
 .SH BENCHMARKS
 .IX Header "BENCHMARKS"
 Não prometemos que o minidrom seja mais rápido que \f(CW\*(C`grep\*(C'\fR, \f(CW\*(C`awk\*(C'\fR, \f(CW\*(C`sed\*(C'\fR ou Perl 5 em throughput geral. As vantagens que afirmamos são apenas as medidas em \f(CW\*(C`benchmark/results.md\*(C'\fR no ambiente registrado: startup baixo, binário pequeno, baixo uso de memória em tarefas simples e, para tarefas grandes paralelizáveis com \f(CW\*(C`\-j\*(C'\fR, ganho multicore comprovado nas tarefas medidas. Veja uma demo reproduzível disso em \f(CW\*(C`benchmark/run_parallel_demo.sh\*(C'\fR (resultados em \f(CW\*(C`benchmark/parallel_demo_results.md\*(C'\fR): em um log de 500 mil linhas, \f(CW\*(C`\-j4\*(C'\fR mantém a saída idêntica à sequencial e foi cerca de 3× mais rápida que \f(CW\*(C`\-j1\*(C'\fR/mais rápida que o \f(CW\*(C`awk\*(C'\fR sequencial naquela tarefa; em arquivo pequeno, o overhead faz o paralelo perder.
